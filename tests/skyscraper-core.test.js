@@ -167,3 +167,79 @@ test('deduce: löst per Ausschluss ohne Backtracking, stößt sonst an Grenzen',
   assert.equal(result.grid[15], 4, 'Vorgabe 15 bleibt');
   assert.ok(!Array.isArray(result.grid) === false);
 });
+
+test('Struktur: 60 Level, 3 Sektionen, Sterne nach Größe', () => {
+  const { core } = loadApp();
+  assert.equal(core.GENERATOR_VERSION, 1);
+  assert.equal(core.TOTAL_LEVELS, 60);
+  assert.equal(core.LEVELS_PER_SIZE, 20);
+  const expected = [
+    { id: 0, name: 'Kleine Stadt', size: 4, firstLevel: 1, lastLevel: 20, stars: 1 },
+    { id: 1, name: 'Große Stadt', size: 5, firstLevel: 21, lastLevel: 40, stars: 2 },
+    { id: 2, name: 'Wolkenstadt', size: 6, firstLevel: 41, lastLevel: 60, stars: 3 },
+  ];
+  assert.deepEqual(core.SECTIONS, expected);
+  assert.equal(core.sectionForLevel(1).size, 4);
+  assert.equal(core.sectionForLevel(21).size, 5);
+  assert.equal(core.sectionForLevel(60).size, 6);
+  assert.equal(core.starsForLevel(1), 1);
+  assert.equal(core.starsForLevel(20), 1);
+  assert.equal(core.starsForLevel(21), 2);
+  assert.equal(core.starsForLevel(41), 3);
+  const levels = [];
+  for (let lv = 1; lv <= 60; lv++) levels.push(core.getLevel(lv));
+  assert.equal(levels.length, 60);
+  for (let lv = 1; lv <= 60; lv++) {
+    const level = levels[lv - 1];
+    const section = core.sectionForLevel(lv);
+    assert.equal(level.lv, lv);
+    assert.equal(level.size, section.size);
+    assert.equal(level.clues.top.length, level.size);
+    assert.equal(level.clues.right.length, level.size);
+    assert.equal(level.clues.bottom.length, level.size);
+    assert.equal(level.clues.left.length, level.size);
+    for (const dir of ['top', 'right', 'bottom', 'left']) {
+      for (const v of level.clues[dir]) {
+        assert.ok(Number.isInteger(v) && v >= 1 && v <= level.size, `Level ${lv} Clue ${dir}`);
+      }
+    }
+    assert.equal(level.solution.length, level.size * level.size);
+    const seen = new Set();
+    for (const [idx, val] of level.givens) {
+      assert.ok(Number.isInteger(idx) && idx >= 0 && idx < level.size * level.size, `Level ${lv} Given-Index`);
+      assert.ok(Number.isInteger(val) && val >= 1 && val <= level.size, `Level ${lv} Given-Wert`);
+      assert.equal(seen.has(idx), false, `Level ${lv} Given doppelt`);
+      seen.add(idx);
+      assert.equal(level.solution[idx], val, `Level ${lv} Given passt zur Lösung`);
+    }
+    assert.ok(level.givens.length <= 10, `Level ${lv} Givens-Anzahl klein`);
+  }
+  const signatures = new Set(levels.map((l) => l.solution.join(',') + '|' + JSON.stringify(l.clues)));
+  assert.equal(signatures.size, 60, 'alle Level unterscheidbar');
+});
+
+test('Alle 60 Level: eindeutig, deduzierbar, deterministisch eingebettet', () => {
+  const { core } = loadApp();
+  const t0 = Date.now();
+  for (let lv = 1; lv <= 60; lv++) {
+    const level = core.getLevel(lv);
+    assert.deepEqual(core.computeClues(level.solution, level.size), level.clues, `Level ${lv} Clues`);
+    assert.equal(core.countSolutions(level, core.emptyGrid(level), 2).count, 1, `Level ${lv} eindeutig`);
+    const ded = core.deduce(level);
+    assert.equal(ded.solved, true, `Level ${lv} per Deduktion lösbar`);
+    assert.deepEqual(ded.grid, level.solution, `Level ${lv} Deduktion == Lösung`);
+    const gen = core.generateLevel(lv);
+    assert.deepEqual(gen, level, `Level ${lv} Generator == eingebettet`);
+    assert.deepEqual(core.generateLevel(lv), gen, `Level ${lv} deterministisch`);
+  }
+  assert.equal(core.getAllLevels().length, 60);
+  assert.ok(Date.now() - t0 < 30000, 'Volltest bleibt unter 30 s');
+});
+
+test('generateLevel: ungültige Levelnummern werfen RangeError', () => {
+  const { core } = loadApp();
+  assert.throws(() => core.generateLevel(0), RangeError);
+  assert.throws(() => core.generateLevel(61), RangeError);
+  assert.throws(() => core.getLevel(0), RangeError);
+  assert.throws(() => core.getLevel(61), RangeError);
+});
