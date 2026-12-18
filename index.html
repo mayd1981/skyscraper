@@ -32,6 +32,404 @@
   <script src="version.js"></script>
   <script>
     (function () {
+      var CORE = (function () {
+        var permCache = {};
+
+        function permutationsOf(n) {
+          if (permCache[n]) return permCache[n];
+          var result = [];
+          var used = new Array(n + 1).fill(false);
+          var current = [];
+          function rec() {
+            if (current.length === n) {
+              result.push(current.slice());
+              return;
+            }
+            for (var v = 1; v <= n; v++) {
+              if (!used[v]) {
+                used[v] = true;
+                current.push(v);
+                rec();
+                current.pop();
+                used[v] = false;
+              }
+            }
+          }
+          rec();
+          permCache[n] = result;
+          return result;
+        }
+
+        function visibleCount(line) {
+          var max = 0;
+          var seen = 0;
+          for (var i = 0; i < line.length; i++) {
+            if (line[i] > max) {
+              max = line[i];
+              seen++;
+            }
+          }
+          return seen;
+        }
+
+        function computeClues(solution, size) {
+          var n = size;
+          var top = [], bottom = [], left = [], right = [];
+          var r, c, line;
+          for (c = 0; c < n; c++) {
+            line = [];
+            for (r = 0; r < n; r++) line.push(solution[r * n + c]);
+            top.push(visibleCount(line));
+            bottom.push(visibleCount(line.slice().reverse()));
+          }
+          for (r = 0; r < n; r++) {
+            line = solution.slice(r * n, r * n + n);
+            left.push(visibleCount(line));
+            right.push(visibleCount(line.slice().reverse()));
+          }
+          return { top: top, right: right, bottom: bottom, left: left };
+        }
+
+        function emptyGrid(level) {
+          var n = level.size;
+          var grid = new Array(n * n).fill(0);
+          var givens = level.givens || [];
+          for (var i = 0; i < givens.length; i++) {
+            grid[givens[i][0]] = givens[i][1];
+          }
+          return grid;
+        }
+
+        function findConflicts(level, grid) {
+          var n = level.size;
+          var conflict = new Array(n * n).fill(false);
+          var r, c, v, iIdx;
+          for (r = 0; r < n; r++) {
+            var seenRow = {};
+            for (c = 0; c < n; c++) {
+              v = grid[r * n + c];
+              if (v > 0) {
+                if (!seenRow[v]) seenRow[v] = [];
+                seenRow[v].push(r * n + c);
+              }
+            }
+            for (v in seenRow) {
+              if (Object.prototype.hasOwnProperty.call(seenRow, v) && seenRow[v].length > 1) {
+                for (iIdx = 0; iIdx < seenRow[v].length; iIdx++) conflict[seenRow[v][iIdx]] = true;
+              }
+            }
+          }
+          for (c = 0; c < n; c++) {
+            var seenCol = {};
+            for (r = 0; r < n; r++) {
+              v = grid[r * n + c];
+              if (v > 0) {
+                if (!seenCol[v]) seenCol[v] = [];
+                seenCol[v].push(r * n + c);
+              }
+            }
+            for (v in seenCol) {
+              if (Object.prototype.hasOwnProperty.call(seenCol, v) && seenCol[v].length > 1) {
+                for (iIdx = 0; iIdx < seenCol[v].length; iIdx++) conflict[seenCol[v][iIdx]] = true;
+              }
+            }
+          }
+          return conflict;
+        }
+
+        function lineState(line, clue) {
+          if (line.some(function (v) { return v === 0; })) return 'neutral';
+          return visibleCount(line) === clue ? 'ok' : 'bad';
+        }
+
+        function clueFeedback(level, grid) {
+          var n = level.size;
+          var out = { top: [], right: [], bottom: [], left: [] };
+          var r, c, line;
+          for (r = 0; r < n; r++) {
+            line = grid.slice(r * n, r * n + n);
+            out.left.push(lineState(line, level.clues.left[r]));
+            out.right.push(lineState(line.slice().reverse(), level.clues.right[r]));
+          }
+          for (c = 0; c < n; c++) {
+            line = [];
+            for (r = 0; r < n; r++) line.push(grid[r * n + c]);
+            out.top.push(lineState(line, level.clues.top[c]));
+            out.bottom.push(lineState(line.slice().reverse(), level.clues.bottom[c]));
+          }
+          return out;
+        }
+
+        function isSolved(level, grid) {
+          var n = level.size;
+          if (!Array.isArray(grid) || grid.length !== n * n) return false;
+          var givens = level.givens || [];
+          for (var g = 0; g < givens.length; g++) {
+            if (grid[givens[g][0]] !== givens[g][1]) return false;
+          }
+          var full = (1 << (n + 1)) - 2;
+          var r, c, seen;
+          for (r = 0; r < n; r++) {
+            seen = 0;
+            for (c = 0; c < n; c++) {
+              var v = grid[r * n + c];
+              if (!Number.isInteger(v) || v < 1 || v > n) return false;
+              var bit = 1 << v;
+              if (seen & bit) return false;
+              seen |= bit;
+            }
+            if (seen !== full) return false;
+          }
+          for (c = 0; c < n; c++) {
+            seen = 0;
+            for (r = 0; r < n; r++) {
+              var vc = grid[r * n + c];
+              if (!Number.isInteger(vc) || vc < 1 || vc > n) return false;
+              var bitc = 1 << vc;
+              if (seen & bitc) return false;
+              seen |= bitc;
+            }
+            if (seen !== full) return false;
+          }
+          var clues = computeClues(grid, n);
+          for (var dir of ['top', 'right', 'bottom', 'left']) {
+            if (!Array.isArray(level.clues[dir])) return false;
+            for (var i = 0; i < n; i++) {
+              if (clues[dir][i] !== level.clues[dir][i]) return false;
+            }
+          }
+          return true;
+        }
+
+        function rowPermsFor(level, n) {
+          var perms = permutationsOf(n);
+          var out = [];
+          for (var r = 0; r < n; r++) {
+            var list = [];
+            for (var i = 0; i < perms.length; i++) {
+              var p = perms[i];
+              if (visibleCount(p) === level.clues.left[r] &&
+                  visibleCount(p.slice().reverse()) === level.clues.right[r]) {
+                list.push(p);
+              }
+            }
+            out.push(list);
+          }
+          return out;
+        }
+
+        function colPermsFor(level, n) {
+          var perms = permutationsOf(n);
+          var out = [];
+          for (var c = 0; c < n; c++) {
+            var list = [];
+            for (var i = 0; i < perms.length; i++) {
+              var p = perms[i];
+              if (visibleCount(p) === level.clues.top[c] &&
+                  visibleCount(p.slice().reverse()) === level.clues.bottom[c]) {
+                list.push(p);
+              }
+            }
+            out.push(list);
+          }
+          return out;
+        }
+
+        function lineHasCompletion(values, perms) {
+          if (!perms || perms.length === 0) return false;
+          outer:
+          for (var i = 0; i < perms.length; i++) {
+            var p = perms[i];
+            for (var j = 0; j < values.length; j++) {
+              if (values[j] !== 0 && values[j] !== p[j]) continue outer;
+            }
+            return true;
+          }
+          return false;
+        }
+
+        function countSolutions(level, grid, limit) {
+          if (limit === undefined || limit === null) limit = 2;
+          var n = level.size;
+          var base;
+          if (Array.isArray(grid) && grid.length === n * n) base = grid.slice();
+          else base = emptyGrid(level);
+          var givens = level.givens || [];
+          for (var g = 0; g < givens.length; g++) {
+            var gIdx = givens[g][0], gVal = givens[g][1];
+            if (base[gIdx] !== 0 && base[gIdx] !== gVal) return { count: 0, solution: null };
+            base[gIdx] = gVal;
+          }
+          var rowMask = new Array(n).fill(0);
+          var colMask = new Array(n).fill(0);
+          var i;
+          for (i = 0; i < n * n; i++) {
+            var v = base[i];
+            if (v === 0) continue;
+            if (!Number.isInteger(v) || v < 1 || v > n) return { count: 0, solution: null };
+            var r = Math.floor(i / n), c = i % n;
+            var bit = 1 << v;
+            if ((rowMask[r] & bit) || (colMask[c] & bit)) return { count: 0, solution: null };
+            rowMask[r] |= bit;
+            colMask[c] |= bit;
+          }
+          var rowPerms = rowPermsFor(level, n);
+          var colPerms = colPermsFor(level, n);
+          var rr, cc, line;
+          for (rr = 0; rr < n; rr++) {
+            line = base.slice(rr * n, rr * n + n);
+            if (!lineHasCompletion(line, rowPerms[rr])) return { count: 0, solution: null };
+          }
+          for (cc = 0; cc < n; cc++) {
+            line = [];
+            for (rr = 0; rr < n; rr++) line.push(base[rr * n + cc]);
+            if (!lineHasCompletion(line, colPerms[cc])) return { count: 0, solution: null };
+          }
+          var count = 0;
+          var first = null;
+          var fullMask = (1 << (n + 1)) - 2;
+
+          function search() {
+            if (count >= limit) return;
+            var bestIdx = -1;
+            var bestCandidates = null;
+            for (var idx = 0; idx < n * n; idx++) {
+              if (base[idx] !== 0) continue;
+              var r0 = Math.floor(idx / n), c0 = idx % n;
+              var candidates = [];
+              for (var val = 1; val <= n; val++) {
+                var b = 1 << val;
+                if (!(rowMask[r0] & b) && !(colMask[c0] & b)) candidates.push(val);
+              }
+              if (candidates.length === 0) return;
+              if (bestCandidates === null || candidates.length < bestCandidates.length) {
+                bestIdx = idx;
+                bestCandidates = candidates;
+                if (candidates.length === 1) break;
+              }
+            }
+            if (bestIdx === -1) {
+              count++;
+              if (!first) first = base.slice();
+              return;
+            }
+            var r1 = Math.floor(bestIdx / n), c1 = bestIdx % n;
+            for (var ci = 0; ci < bestCandidates.length; ci++) {
+              var value = bestCandidates[ci];
+              var bit1 = 1 << value;
+              base[bestIdx] = value;
+              rowMask[r1] |= bit1;
+              colMask[c1] |= bit1;
+              var rowLine = base.slice(r1 * n, r1 * n + n);
+              var colLine = [];
+              for (var rr2 = 0; rr2 < n; rr2++) colLine.push(base[rr2 * n + c1]);
+              if (rowMask[r1] === fullMask || lineHasCompletion(rowLine, rowPerms[r1])) {
+                if (colMask[c1] === fullMask || lineHasCompletion(colLine, colPerms[c1])) {
+                  search();
+                }
+              }
+              rowMask[r1] &= ~bit1;
+              colMask[c1] &= ~bit1;
+              base[bestIdx] = 0;
+              if (count >= limit) return;
+            }
+          }
+          search();
+          return { count: count, solution: first };
+        }
+
+        function deduce(level, grid) {
+          var n = level.size;
+          var base;
+          if (Array.isArray(grid) && grid.length === n * n) base = grid.slice();
+          else base = emptyGrid(level);
+          var givens = level.givens || [];
+          for (var g = 0; g < givens.length; g++) base[givens[g][0]] = givens[g][1];
+          var allMask = (1 << (n + 1)) - 2;
+          var domains = new Array(n * n);
+          var i, r, c;
+          for (i = 0; i < n * n; i++) {
+            var v = base[i];
+            domains[i] = (Number.isInteger(v) && v >= 1 && v <= n) ? (1 << v) : allMask;
+          }
+          var rowPerms = rowPermsFor(level, n);
+          var colPerms = colPermsFor(level, n);
+          var consistent = true;
+          var changed = true;
+          while (changed && consistent) {
+            changed = false;
+            for (r = 0; r < n && consistent; r++) {
+              var allowedRow = new Array(n).fill(0);
+              var anyRow = false;
+              for (var pi = 0; pi < rowPerms[r].length; pi++) {
+                var p = rowPerms[r][pi];
+                var ok = true;
+                for (var k = 0; k < n; k++) {
+                  if (!(domains[r * n + k] & (1 << p[k]))) { ok = false; break; }
+                }
+                if (!ok) continue;
+                anyRow = true;
+                for (var k2 = 0; k2 < n; k2++) allowedRow[k2] |= 1 << p[k2];
+              }
+              if (!anyRow) { consistent = false; break; }
+              for (var k3 = 0; k3 < n; k3++) {
+                var idx = r * n + k3;
+                var nd = domains[idx] & allowedRow[k3];
+                if (nd === 0) { consistent = false; break; }
+                if (nd !== domains[idx]) { domains[idx] = nd; changed = true; }
+              }
+            }
+            for (c = 0; c < n && consistent; c++) {
+              var allowedCol = new Array(n).fill(0);
+              var anyCol = false;
+              for (var pj = 0; pj < colPerms[c].length; pj++) {
+                var pc = colPerms[c][pj];
+                var okc = true;
+                for (var k4 = 0; k4 < n; k4++) {
+                  if (!(domains[k4 * n + c] & (1 << pc[k4]))) { okc = false; break; }
+                }
+                if (!okc) continue;
+                anyCol = true;
+                for (var k5 = 0; k5 < n; k5++) allowedCol[k5] |= 1 << pc[k5];
+              }
+              if (!anyCol) { consistent = false; break; }
+              for (var k6 = 0; k6 < n; k6++) {
+                var idx2 = k6 * n + c;
+                var nd2 = domains[idx2] & allowedCol[k6];
+                if (nd2 === 0) { consistent = false; break; }
+                if (nd2 !== domains[idx2]) { domains[idx2] = nd2; changed = true; }
+              }
+            }
+          }
+          var out = new Array(n * n).fill(0);
+          if (consistent) {
+            for (i = 0; i < n * n; i++) {
+              var d = domains[i];
+              if (d && (d & (d - 1)) === 0) out[i] = Math.log2(d);
+            }
+          }
+          for (var g2 = 0; g2 < givens.length; g2++) out[givens[g2][0]] = givens[g2][1];
+          var allSet = out.every(function (val) { return val >= 1 && val <= n; });
+          return { solved: consistent && allSet && isSolved(level, out), grid: out };
+        }
+
+        return {
+          visibleCount: visibleCount,
+          computeClues: computeClues,
+          emptyGrid: emptyGrid,
+          findConflicts: findConflicts,
+          clueFeedback: clueFeedback,
+          isSolved: isSolved,
+          countSolutions: countSolutions,
+          deduce: deduce,
+        };
+      })();
+
+      if (typeof module !== 'undefined' && module.exports) {
+        module.exports = { core: CORE };
+        return;
+      }
+
       var version = (window.SKYSCRAPER_VERSION && window.SKYSCRAPER_VERSION.v) || '1.0.0';
       var el = document.getElementById('app-version');
       if (el) el.textContent = 'v' + version;
