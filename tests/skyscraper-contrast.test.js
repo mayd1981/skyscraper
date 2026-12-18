@@ -60,6 +60,13 @@ test('THEMES: Light und Dark mit allen Tokens und 6 Zahlenfarben', () => {
       assert.match(n.bg, /^#[0-9a-f]{6}$/i, `${name}.numbers[${i}].bg`);
       assert.match(n.ink, /^#[0-9a-f]{6}$/i, `${name}.numbers[${i}].ink`);
     });
+    assert.ok(Array.isArray(t.givenNumbers), `${name}.givenNumbers ist ein Array`);
+    assert.equal(t.givenNumbers.length, 6);
+    t.givenNumbers.forEach((n, i) => {
+      assert.match(n.bg, /^#[0-9a-f]{6}$/i, `${name}.givenNumbers[${i}].bg`);
+      assert.match(n.ink, /^#[0-9a-f]{6}$/i, `${name}.givenNumbers[${i}].ink`);
+      assert.notEqual(n.bg, t.numbers[i].bg, `${name} Vorgabe ${i + 1} gedämpft != manuell`);
+    });
   }
 });
 
@@ -82,6 +89,10 @@ test('Kontrastmatrix: Text, Symbole und UI in beiden Themes', () => {
     t.numbers.forEach((num, i) => {
       must(num.ink, num.bg, 4.5, `numbers[${i}].ink/bg`);
       must(num.bg, t.cellBg, 3, `numbers[${i}].bg/cellBg`);
+    });
+    t.givenNumbers.forEach((given, i) => {
+      must(given.ink, given.bg, 4.5, `givenNumbers[${i}].ink/bg`);
+      must(given.bg, t.cellBg, 3, `givenNumbers[${i}].bg/cellBg`);
     });
     must(t.line, t.panel, 3, 'line/panel');
     must(t.line, t.cellBg, 3, 'line/cellBg');

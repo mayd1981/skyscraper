@@ -21,7 +21,8 @@ Beispiel: Eine Reihe mit den Höhen **1, 3, 2, 4** zeigt von links **3** Häuser
 - Jedes Level hat eine **eindeutige Lösung** und ist allein durch logisches
   Ausschließen ohne Raten lösbar.
 - Alle vier Randzahl-Seiten sind immer vollständig sichtbar; Vorgaben sind mit
-  einem Punkt markiert und nicht änderbar.
+  einem Punkt markiert, in einer gedämpften Variante ihrer Zahlenfarbe eingefärbt
+  und nicht änderbar.
 - **Kein Timer, kein Game Over:** Die Zeit wird nur still gemessen und nach dem
   Sieg als Zeit/Bestzeit gezeigt. **Tipp**, **Zurück** und **Neu** sind jederzeit
   erlaubt und kosten keine Sterne.

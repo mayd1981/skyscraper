@@ -77,7 +77,7 @@ test('index.html: PWA-Links, version.js vor inline Script, Footer, keine externe
   assert.ok(!/(?:src|href)\s*=\s*["']https?:\/\//i.test(html), 'keine externen src/href-Ressourcen');
   assert.ok(!/@import\s/i.test(html), 'kein @import');
   const v = version();
-  assert.equal(v.v, '1.0.4');
+  assert.equal(v.v, '1.0.5');
   assert.equal(v.date, '2026-12-18');
 });
 
@@ -125,8 +125,8 @@ function loadServiceWorker(initialCaches) {
 }
 
 test('Service Worker löscht nur eigene alte Caches, fremde Apps bleiben erhalten', async () => {
-  const current = 'skyscraper-1.0.4';
-  const oldOwn = ['skyscraper-0.0.1', 'skyscraper-0.9.0', 'skyscraper-1.0.0', 'skyscraper-1.0.1', 'skyscraper-1.0.2', 'skyscraper-1.0.3'];
+  const current = 'skyscraper-1.0.5';
+  const oldOwn = ['skyscraper-0.0.1', 'skyscraper-0.9.0', 'skyscraper-1.0.0', 'skyscraper-1.0.1', 'skyscraper-1.0.2', 'skyscraper-1.0.3', 'skyscraper-1.0.4'];
   const foreign = ['flowmay-1.1.1', 'sudokumay-1.1.5', 'heldenausbruch-1.1.2', 'andere-app-v1'];
   const sw = loadServiceWorker([current, ...oldOwn, ...foreign]);
   assert.equal(typeof sw.listeners.activate, 'function');
