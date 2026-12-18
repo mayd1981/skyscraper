@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Skyscraper Stadt mit Auge">
+  <rect width="512" height="512" rx="112" fill="#fff2cf"/>
+  <circle cx="392" cy="118" r="62" fill="#ffcf24"/>
+  <g stroke="#1b1626" stroke-width="12" stroke-linejoin="round">
+    <rect x="88" y="270" width="92" height="152" rx="14" fill="#ff9ab5"/>
+    <rect x="196" y="196" width="110" height="226" rx="14" fill="#5cc8ff"/>
+    <rect x="322" y="242" width="98" height="180" rx="14" fill="#b79aff"/>
+    <rect x="116" y="440" width="286" height="24" rx="12" fill="#7fdc8f"/>
+  </g>
+  <g fill="#1b1626">
+    <rect x="116" y="300" width="16" height="16" rx="4"/>
+    <rect x="146" y="300" width="16" height="16" rx="4"/>
+    <rect x="116" y="340" width="16" height="16" rx="4"/>
+    <rect x="146" y="340" width="16" height="16" rx="4"/>
+    <rect x="222" y="224" width="18" height="18" rx="4"/>
+    <rect x="262" y="224" width="18" height="18" rx="4"/>
+    <rect x="222" y="266" width="18" height="18" rx="4"/>
+    <rect x="262" y="266" width="18" height="18" rx="4"/>
+    <rect x="222" y="308" width="18" height="18" rx="4"/>
+    <rect x="262" y="308" width="18" height="18" rx="4"/>
+    <rect x="350" y="272" width="16" height="16" rx="4"/>
+    <rect x="380" y="272" width="16" height="16" rx="4"/>
+    <rect x="350" y="310" width="16" height="16" rx="4"/>
+    <rect x="380" y="310" width="16" height="16" rx="4"/>
+  </g>
+  <g transform="translate(96 96)">
+    <path d="M0 64 C32 8 112 8 144 64 C112 120 32 120 0 64 Z" fill="#ffffff" stroke="#1b1626" stroke-width="12" stroke-linejoin="round"/>
+    <circle cx="72" cy="64" r="30" fill="#5cc8ff" stroke="#1b1626" stroke-width="10"/>
+    <circle cx="72" cy="64" r="13" fill="#1b1626"/>
+    <circle cx="81" cy="54" r="6" fill="#ffffff"/>
+  </g>
+</svg>

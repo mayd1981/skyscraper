@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skyscraper – Hochhäuser</title>
+  <meta name="description" content="Skyscraper – ein kindgerechtes Hochhäuser-Logikrätsel mit 60 eindeutigen Rätseln.">
+  <meta name="theme-color" content="#fff2cf">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Skyscraper">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #fff2cf; color: #1b1626; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <main>
+      <h1>Skyscraper</h1>
+      <p id="app-version">v1.0.0</p>
+    </main>
+    <footer>
+      <span>Skyscraper · <span class="footer-version"></span></span>
+    </footer>
+  </div>
+  <div id="overlay" hidden></div>
+  <script src="version.js"></script>
+  <script>
+    (function () {
+      var version = (window.SKYSCRAPER_VERSION && window.SKYSCRAPER_VERSION.v) || '1.0.0';
+      var el = document.getElementById('app-version');
+      if (el) el.textContent = 'v' + version;
+    })();
+  </script>
+</body>
+</html>
