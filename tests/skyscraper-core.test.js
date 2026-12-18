@@ -277,7 +277,8 @@ test('Store: Defaults und defensives Bereinigen', () => {
   assert.equal(core.sanitizeStore({ introSeen: true }).introSeen, true);
   assert.equal(core.sanitizeStore({ theme: 'aqua' }).theme, 'aqua');
   assert.equal(core.sanitizeStore({ theme: 'sunset' }).theme, 'sunset');
-  for (const id of ['auto', 'light', 'dark', 'sunset', 'kids', 'aqua', 'fruity', 'lagoon']) {
+  assert.equal(core.sanitizeStore({ theme: 'ember' }).theme, 'ember');
+  for (const id of ['auto', 'light', 'dark', 'night', 'ember', 'sunset', 'kids', 'aqua', 'fruity', 'lagoon']) {
     assert.ok(core.THEME_IDS.includes(id), 'THEME_IDS enthält ' + id);
   }
 });

@@ -49,8 +49,8 @@ test('THEMES: Light und Dark mit allen Tokens und 6 Zahlenfarben', () => {
   const app = loadApp();
   assert.ok(app.core && app.themes, 'Export enthält core und themes');
   const names = Object.keys(app.themes);
-  assert.ok(names.length >= 7, 'mindestens 7 Themes vorhanden');
-  for (const key of ['light', 'dark', 'sunset', 'kids', 'aqua', 'fruity', 'lagoon']) {
+  assert.ok(names.length >= 9, 'mindestens 9 Themes vorhanden');
+  for (const key of ['light', 'dark', 'night', 'ember', 'sunset', 'kids', 'aqua', 'fruity', 'lagoon']) {
     assert.ok(app.themes[key], key + ' Theme vorhanden');
   }
   for (const name of names) {

@@ -715,7 +715,7 @@ footer.footer {
         <p id="feedback" class="feedback"></p>
       </section>
     </main>
-    <footer class="footer"><span>Skyscraper · <span id="app-version">v1.0.8</span></span></footer>
+    <footer class="footer"><span>Skyscraper · <span id="app-version">v1.0.9</span></span></footer>
   </div>
   <div id="overlay" class="overlay" hidden>
     <div id="overlay-card" class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="ov-title" tabindex="-1">
@@ -1113,7 +1113,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
         }
 
         var GENERATOR_VERSION = 1;
-        var VALID_THEMES = ['auto', 'light', 'dark', 'sunset', 'kids', 'aqua', 'fruity', 'lagoon'];
+        var VALID_THEMES = ['auto', 'light', 'dark', 'night', 'ember', 'sunset', 'kids', 'aqua', 'fruity', 'lagoon'];
         var TOTAL_LEVELS = 60;
         var LEVELS_PER_SIZE = 20;
         var SECTIONS = [
@@ -1485,10 +1485,26 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
           givenBg: '#3f6f8f', givenInk: '#ffffff', clueBg: '#0444bf', clueInk: '#ffffff',
           ok: '#1f7a4a', okInk: '#ffffff', bad: '#b23a2a', badInk: '#ffffff',
         },
+        night: {
+          bg: '#0b1630', panel: '#192e5b', text: '#eef4ff', muted: '#b4c5e4', line: '#6383b5',
+          accent: '#f2a104', accentInk: '#1a1200', focus: '#f2a104', boardBg: '#071026', cellBg: '#1a2d58',
+          givenBg: '#7fa3e8', givenInk: '#0b1630', clueBg: '#1d65a6', clueInk: '#ffffff',
+          ok: '#4ade80', okInk: '#08170e', bad: '#ff8080', badInk: '#2a0a10',
+        },
+        ember: {
+          bg: '#12090d', panel: '#1e1418', text: '#fbf0e8', muted: '#d0b8ab', line: '#8a6a5f',
+          accent: '#efa747', accentInk: '#1a0f08', focus: '#efa747', boardBg: '#0c0508', cellBg: '#2a1a1c',
+          givenBg: '#b98a62', givenInk: '#1a0f08', clueBg: '#8a4f24', clueInk: '#ffffff',
+          ok: '#4ade80', okInk: '#08170e', bad: '#ff8080', badInk: '#2a0a10',
+        },
       };
       ['sunset', 'kids', 'aqua', 'fruity', 'lagoon'].forEach(function (key) {
         THEMES[key].numbers = THEMES.light.numbers;
         THEMES[key].givenNumbers = THEMES.light.givenNumbers;
+      });
+      ['night', 'ember'].forEach(function (key) {
+        THEMES[key].numbers = THEMES.dark.numbers;
+        THEMES[key].givenNumbers = THEMES.dark.givenNumbers;
       });
 
       if (typeof module !== 'undefined' && module.exports) {
@@ -1498,11 +1514,14 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
       if (typeof document === 'undefined') return;
 
       var STORAGE_KEY = 'skyscraper.v1';
-      var THEME_ORDER = ['auto', 'light', 'dark', 'sunset', 'kids', 'aqua', 'fruity', 'lagoon'];
+      var THEME_ORDER = ['auto', 'light', 'dark', 'night', 'ember', 'sunset', 'kids', 'aqua', 'fruity', 'lagoon'];
+      var DARK_THEMES = { dark: true, night: true, ember: true };
       var THEME_META = {
         auto: { label: 'Automatisch', note: 'Folgt dem Gerät' },
         light: { label: 'Sonnenschein', note: 'Lebendiger heller Modus' },
         dark: { label: 'Mitternacht', note: 'Tiefes Navy mit Cyan' },
+        night: { label: 'Nachtblau', note: 'Nachtblau mit Gold (Visme)' },
+        ember: { label: 'Glutnacht', note: 'Schwarz & warmes Orange (Visme)' },
         sunset: { label: 'Sonnenuntergang', note: 'Blau, Gold & Orange (Visme)' },
         kids: { label: 'Kinderspiel', note: 'Navy, Koralle & Gold (Visme)' },
         aqua: { label: 'Aqua-Grün', note: 'Frische Mint- und Grüntöne (Visme)' },
@@ -1559,7 +1578,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
         var root = document.documentElement;
         root.setAttribute('data-theme', resolved);
         root.setAttribute('data-theme-mode', m);
-        root.style.colorScheme = resolved === 'dark' ? 'dark' : 'light';
+        root.style.colorScheme = DARK_THEMES[resolved] ? 'dark' : 'light';
         var vars = {
           bg: '--bg', panel: '--panel', text: '--text', muted: '--muted', line: '--line',
           accent: '--accent', accentInk: '--accent-ink', focus: '--focus', boardBg: '--board-bg',
@@ -1578,7 +1597,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
         });
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', t.bg);
-        if (themeIcon) themeIcon.textContent = m === 'auto' ? '◐' : (m === 'light' ? '☀' : (m === 'dark' ? '☾' : '◈'));
+        if (themeIcon) themeIcon.textContent = m === 'auto' ? '◐' : (m === 'light' ? '☀' : (DARK_THEMES[resolved] ? '☾' : '◈'));
         if (btnTheme) {
           btnTheme.setAttribute('aria-label', 'Farbschema wählen');
           btnTheme.setAttribute('title', 'Farbschema: ' + THEME_META[m].label);
@@ -2665,7 +2684,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
         saveDraft();
       });
 
-      var version = (window.SKYSCRAPER_VERSION && window.SKYSCRAPER_VERSION.v) || '1.0.8';
+      var version = (window.SKYSCRAPER_VERSION && window.SKYSCRAPER_VERSION.v) || '1.0.9';
       var versionEl = document.getElementById('app-version');
       if (versionEl) versionEl.textContent = 'v' + version;
       applyTheme(store.theme);
