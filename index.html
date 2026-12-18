@@ -431,7 +431,7 @@ main { display: flex; flex-direction: column; gap: 10px; }
   border-color: transparent;
 }
 .btn.noop { opacity: 0.7; }
-.btn, .round-btn, .num-btn, .level-btn, .ov-tab {
+.btn, .round-btn, .num-btn, .level-btn, .ov-tab, .theme-btn {
   transition: transform 0.12s ease, background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
 }
 .btn:hover { transform: translateY(-1px); border-color: var(--accent); }
@@ -536,6 +536,42 @@ footer.footer {
 .level-stars { font-size: 0.72rem; color: var(--accent); letter-spacing: 1px; line-height: 1; }
 .level-best { font-size: 0.68rem; color: var(--muted); line-height: 1; }
 .level-lock { display: block; color: var(--muted); margin-top: 2px; }
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.theme-intro { margin: 0 0 8px; }
+.theme-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-height: 48px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 14px;
+  border: 2.5px solid var(--line);
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+}
+.theme-btn:hover { transform: translateY(-1px); }
+.theme-btn[aria-pressed="true"] { outline: 3px solid var(--focus); outline-offset: 2px; }
+.theme-name { font-size: 0.9rem; line-height: 1.15; overflow-wrap: anywhere; }
+.theme-note { font-size: 0.72rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.theme-swatches { display: flex; gap: 4px; margin-top: 2px; }
+.theme-swatches i {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  display: block;
+}
+.theme-check { position: absolute; top: 6px; right: 8px; font-size: 1rem; font-weight: 900; }
 .win-stars {
   font-size: 1.9rem;
   line-height: 1.1;
@@ -659,7 +695,7 @@ footer.footer {
         </div>
         <div class="top-actions">
           <button id="btn-levels" class="round-btn" type="button" aria-label="Level auswählen" title="Level"><span aria-hidden="true">▦</span></button>
-          <button id="btn-theme" class="round-btn" type="button" aria-label="Farbschema wechseln" title="Farbschema wechseln"><span id="theme-icon" aria-hidden="true">◐</span></button>
+          <button id="btn-theme" class="round-btn" type="button" aria-label="Farbschema wählen" title="Farbschema wählen"><span id="theme-icon" aria-hidden="true">◐</span></button>
           <button id="btn-help" class="round-btn" type="button" aria-label="Hilfe" title="Hilfe"><span aria-hidden="true">?</span></button>
         </div>
       </div>
@@ -679,7 +715,7 @@ footer.footer {
         <p id="feedback" class="feedback"></p>
       </section>
     </main>
-    <footer class="footer"><span>Skyscraper · <span id="app-version">v1.0.7</span></span></footer>
+    <footer class="footer"><span>Skyscraper · <span id="app-version">v1.0.8</span></span></footer>
   </div>
   <div id="overlay" class="overlay" hidden>
     <div id="overlay-card" class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="ov-title" tabindex="-1">
@@ -1077,6 +1113,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
         }
 
         var GENERATOR_VERSION = 1;
+        var VALID_THEMES = ['auto', 'light', 'dark', 'sunset', 'kids', 'aqua', 'fruity', 'lagoon'];
         var TOTAL_LEVELS = 60;
         var LEVELS_PER_SIZE = 20;
         var SECTIONS = [
@@ -1229,7 +1266,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
             }
           }
           if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
-          if (raw.theme === 'auto' || raw.theme === 'light' || raw.theme === 'dark') out.theme = raw.theme;
+          if (VALID_THEMES.indexOf(raw.theme) >= 0) out.theme = raw.theme;
           out.introSeen = raw.introSeen === true;
           var lv;
           if (raw.levels && typeof raw.levels === 'object' && !Array.isArray(raw.levels)) {
@@ -1341,6 +1378,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
           isUnlocked: isUnlocked,
           totalStars: totalStars,
           getHint: getHint,
+          THEME_IDS: VALID_THEMES,
         };
       })();
 
@@ -1417,7 +1455,41 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
             { bg: '#a7c8c5', ink: '#1b1626' },
           ],
         },
+        sunset: {
+          bg: '#fff4d6', panel: '#fffbf0', text: '#1f2a44', muted: '#58637a', line: '#7b879b',
+          accent: '#36688d', accentInk: '#ffffff', focus: '#1d5f91', boardBg: '#fbe3a1', cellBg: '#ffffff',
+          givenBg: '#3f6f8f', givenInk: '#ffffff', clueBg: '#36688d', clueInk: '#ffffff',
+          ok: '#2e7d32', okInk: '#ffffff', bad: '#b23a2a', badInk: '#ffffff',
+        },
+        kids: {
+          bg: '#fff3ee', panel: '#fffcf8', text: '#23345c', muted: '#55607a', line: '#7c8098',
+          accent: '#b83e4a', accentInk: '#ffffff', focus: '#23345c', boardBg: '#fbe3b0', cellBg: '#ffffff',
+          givenBg: '#3f6f8f', givenInk: '#ffffff', clueBg: '#23345c', clueInk: '#ffffff',
+          ok: '#2e7d4f', okInk: '#ffffff', bad: '#b23a2a', badInk: '#ffffff',
+        },
+        aqua: {
+          bg: '#effcf8', panel: '#ffffff', text: '#083b30', muted: '#3f655d', line: '#5b8c82',
+          accent: '#107050', accentInk: '#ffffff', focus: '#0a5a44', boardBg: '#c7f6ec', cellBg: '#ffffff',
+          givenBg: '#3f6f8f', givenInk: '#ffffff', clueBg: '#107050', clueInk: '#ffffff',
+          ok: '#0d704e', okInk: '#ffffff', bad: '#b23a2a', badInk: '#ffffff',
+        },
+        fruity: {
+          bg: '#fff6e5', panel: '#fffdf8', text: '#3a2418', muted: '#6a5a48', line: '#8c7b62',
+          accent: '#8b281f', accentInk: '#ffffff', focus: '#5c6a1f', boardBg: '#e6edc4', cellBg: '#ffffff',
+          givenBg: '#3f6f8f', givenInk: '#ffffff', clueBg: '#5c661e', clueInk: '#ffffff',
+          ok: '#2f7d4f', okInk: '#ffffff', bad: '#8b281f', badInk: '#ffffff',
+        },
+        lagoon: {
+          bg: '#f2faff', panel: '#ffffff', text: '#0a2a5e', muted: '#4e6480', line: '#6b8fb5',
+          accent: '#0444bf', accentInk: '#ffffff', focus: '#0444bf', boardBg: '#eef5c6', cellBg: '#ffffff',
+          givenBg: '#3f6f8f', givenInk: '#ffffff', clueBg: '#0444bf', clueInk: '#ffffff',
+          ok: '#1f7a4a', okInk: '#ffffff', bad: '#b23a2a', badInk: '#ffffff',
+        },
       };
+      ['sunset', 'kids', 'aqua', 'fruity', 'lagoon'].forEach(function (key) {
+        THEMES[key].numbers = THEMES.light.numbers;
+        THEMES[key].givenNumbers = THEMES.light.givenNumbers;
+      });
 
       if (typeof module !== 'undefined' && module.exports) {
         module.exports = { core: CORE, themes: THEMES };
@@ -1426,7 +1498,18 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
       if (typeof document === 'undefined') return;
 
       var STORAGE_KEY = 'skyscraper.v1';
-      var THEME_MODES = ['auto', 'light', 'dark'];
+      var THEME_ORDER = ['auto', 'light', 'dark', 'sunset', 'kids', 'aqua', 'fruity', 'lagoon'];
+      var THEME_META = {
+        auto: { label: 'Automatisch', note: 'Folgt dem Gerät' },
+        light: { label: 'Sonnenschein', note: 'Lebendiger heller Modus' },
+        dark: { label: 'Mitternacht', note: 'Tiefes Navy mit Cyan' },
+        sunset: { label: 'Sonnenuntergang', note: 'Blau, Gold & Orange (Visme)' },
+        kids: { label: 'Kinderspiel', note: 'Navy, Koralle & Gold (Visme)' },
+        aqua: { label: 'Aqua-Grün', note: 'Frische Mint- und Grüntöne (Visme)' },
+        fruity: { label: 'Hell und fruchtig', note: 'Creme, Olive & Beere (Visme)' },
+        lagoon: { label: 'Blau & Limette', note: 'Himmelblau, Cyan & Limette (Visme)' },
+      };
+
       var appEl = document.getElementById('app');
       var overlayEl = document.getElementById('overlay');
       var ovCard = document.getElementById('overlay-card');
@@ -1462,31 +1545,83 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
       }
 
       function resolvedTheme(mode) {
-        if (mode === 'light' || mode === 'dark') return mode;
-        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
-        return 'light';
+        if (mode === 'auto') {
+          if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
+          return 'light';
+        }
+        return THEMES[mode] ? mode : 'light';
       }
 
       function applyTheme(mode) {
-        var m = THEME_MODES.indexOf(mode) >= 0 ? mode : 'auto';
+        var m = THEME_META[mode] ? mode : 'auto';
         var resolved = resolvedTheme(m);
-        document.documentElement.setAttribute('data-theme', resolved);
-        document.documentElement.setAttribute('data-theme-mode', m);
+        var t = THEMES[resolved];
+        var root = document.documentElement;
+        root.setAttribute('data-theme', resolved);
+        root.setAttribute('data-theme-mode', m);
+        root.style.colorScheme = resolved === 'dark' ? 'dark' : 'light';
+        var vars = {
+          bg: '--bg', panel: '--panel', text: '--text', muted: '--muted', line: '--line',
+          accent: '--accent', accentInk: '--accent-ink', focus: '--focus', boardBg: '--board-bg',
+          cellBg: '--cell-bg', givenBg: '--given-bg', givenInk: '--given-ink',
+          clueBg: '--clue-bg', clueInk: '--clue-ink', ok: '--ok', okInk: '--ok-ink',
+          bad: '--bad', badInk: '--bad-ink',
+        };
+        Object.keys(vars).forEach(function (key) { root.style.setProperty(vars[key], t[key]); });
+        t.numbers.forEach(function (num, i) {
+          root.style.setProperty('--num-' + (i + 1) + '-bg', num.bg);
+          root.style.setProperty('--num-' + (i + 1) + '-ink', num.ink);
+        });
+        t.givenNumbers.forEach(function (num, i) {
+          root.style.setProperty('--given-' + (i + 1) + '-bg', num.bg);
+          root.style.setProperty('--given-' + (i + 1) + '-ink', num.ink);
+        });
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', THEMES[resolved].bg);
-        if (themeIcon) themeIcon.textContent = m === 'auto' ? '◐' : (m === 'light' ? '☀' : '☾');
+        if (meta) meta.setAttribute('content', t.bg);
+        if (themeIcon) themeIcon.textContent = m === 'auto' ? '◐' : (m === 'light' ? '☀' : (m === 'dark' ? '☾' : '◈'));
         if (btnTheme) {
-          btnTheme.setAttribute('aria-label', 'Farbschema wechseln');
-          btnTheme.setAttribute('title', 'Farbschema: ' + (m === 'auto' ? 'Automatisch' : (m === 'light' ? 'Hell' : 'Mitternacht')));
+          btnTheme.setAttribute('aria-label', 'Farbschema wählen');
+          btnTheme.setAttribute('title', 'Farbschema: ' + THEME_META[m].label);
         }
       }
 
-      function cycleTheme() {
-        var idx = THEME_MODES.indexOf(store.theme);
-        if (idx < 0) idx = 0;
-        store.theme = THEME_MODES[(idx + 1) % THEME_MODES.length];
-        saveStore();
-        applyTheme(store.theme);
+      function openThemePicker() {
+        var active = THEME_META[store.theme] ? store.theme : 'auto';
+        var html = '<p class="theme-intro">Wähle ein Farbschema. Die neuen Themen sind von den Farbkombinationen auf visme.co inspiriert.</p><div class="theme-grid">';
+        THEME_ORDER.forEach(function (key) {
+          var meta = THEME_META[key];
+          var preview = THEMES[key === 'auto' ? resolvedTheme('auto') : key];
+          var isActive = key === active;
+          var swatches = [preview.bg, preview.boardBg, preview.clueBg, preview.accent, preview.numbers[2].bg];
+          html += '<button type="button" class="theme-btn" data-theme="' + key + '" aria-pressed="' + (isActive ? 'true' : 'false') +
+            '" style="background:' + preview.bg + ';color:' + preview.text + ';border-color:' + preview.line + '">' +
+            '<span class="theme-check" aria-hidden="true">' + (isActive ? '✓' : '') + '</span>' +
+            '<span class="theme-name">' + meta.label + '</span>' +
+            '<span class="theme-note">' + meta.note + '</span>' +
+            '<span class="theme-swatches" aria-hidden="true">' +
+            swatches.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') +
+            '</span></button>';
+        });
+        html += '</div>';
+        setOverlay({
+          title: 'Wähle dein Farbschema',
+          body: html,
+          closable: true,
+          actions: [{ label: 'Schließen', onClick: function () { closeOverlay(); } }],
+        });
+        var cards = ovBody.querySelectorAll('.theme-btn');
+        for (var i = 0; i < cards.length; i++) {
+          (function (card) {
+            card.addEventListener('click', function () {
+              var key = card.getAttribute('data-theme');
+              store.theme = key;
+              saveStore();
+              applyTheme(key);
+              closeOverlay();
+              announce('Farbschema: ' + THEME_META[key].label);
+            });
+          })(cards[i]);
+        }
       }
 
       function overlayFocusables() {
@@ -1654,7 +1789,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
         handleBoardKey(e);
       }
 
-      if (btnTheme) btnTheme.addEventListener('click', cycleTheme);
+      if (btnTheme) btnTheme.addEventListener('click', openThemePicker);
       if (btnHelp) btnHelp.addEventListener('click', function () {
         if (game && game.finished && winTimer) return;
         openHelp();
@@ -2530,7 +2665,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
         saveDraft();
       });
 
-      var version = (window.SKYSCRAPER_VERSION && window.SKYSCRAPER_VERSION.v) || '1.0.7';
+      var version = (window.SKYSCRAPER_VERSION && window.SKYSCRAPER_VERSION.v) || '1.0.8';
       var versionEl = document.getElementById('app-version');
       if (versionEl) versionEl.textContent = 'v' + version;
       applyTheme(store.theme);

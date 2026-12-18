@@ -48,7 +48,12 @@ const TOKENS = [
 test('THEMES: Light und Dark mit allen Tokens und 6 Zahlenfarben', () => {
   const app = loadApp();
   assert.ok(app.core && app.themes, 'Export enthält core und themes');
-  for (const name of ['light', 'dark']) {
+  const names = Object.keys(app.themes);
+  assert.ok(names.length >= 7, 'mindestens 7 Themes vorhanden');
+  for (const key of ['light', 'dark', 'sunset', 'kids', 'aqua', 'fruity', 'lagoon']) {
+    assert.ok(app.themes[key], key + ' Theme vorhanden');
+  }
+  for (const name of names) {
     const t = app.themes[name];
     assert.ok(t, name + ' vorhanden');
     for (const token of TOKENS) {
@@ -72,7 +77,7 @@ test('THEMES: Light und Dark mit allen Tokens und 6 Zahlenfarben', () => {
 
 test('Kontrastmatrix: Text, Symbole und UI in beiden Themes', () => {
   const { themes } = loadApp();
-  for (const name of ['light', 'dark']) {
+  for (const name of Object.keys(themes)) {
     const t = themes[name];
     const must = (fg, bg, min, label) => {
       const r = contrast(fg, bg);
@@ -111,7 +116,7 @@ test('Gedimmte .noop-Buttons bleiben in hell und dunkel >= 4.5:1', () => {
   assert.ok(m, 'CSS-Regel .btn.noop { opacity: ... } vorhanden');
   const alpha = parseFloat(m[1]);
   assert.ok(alpha >= 0.7, 'Opacity >= 0.7');
-  for (const name of ['light', 'dark']) {
+  for (const name of Object.keys(themes)) {
     const t = themes[name];
     const composed = blend(t.text, t.panel, alpha);
     const r = contrast(composed, t.panel);

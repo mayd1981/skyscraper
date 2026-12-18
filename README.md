@@ -51,7 +51,7 @@ Beispiel: Eine Reihe mit den Höhen **1, 3, 2, 4** zeigt von links **3** Häuser
 - **Entwürfe pro Level:** Jedes Level speichert seinen eigenen laufenden
   Versuch (Gitter + Zeit). Ein Wechsel in ein anderes Level löscht keinen
   Fortschritt; nach dem Sieg wird der Entwurf gelöscht.
-- **Hell/Mitternacht/Auto:** Umschalter in der Kopfzeile; Standard folgt dem System. Der dunkle Modus nutzt den Mitternachts-Look (tiefes Navy, Cyan-Akzent) wie bei SudokuMay.
+- **8 Farbschemata:** Über den Farb-Button in der Kopfzeile öffnet sich die Theme-Auswahl: **Automatisch**, **Sonnenschein** (hell), **Mitternacht** (dunkel, Navy/Cyan wie SudokuMay), **Sonnenuntergang**, **Kinderspiel**, **Aqua-Grün**, **Hell und fruchtig** und **Blau & Limette**. Die letzten fünf sind von den Farbkombinationen auf [visme.co/blog/de/farbkombinationen](https://visme.co/blog/de/farbkombinationen/) inspiriert; „Automatisch“ folgt dem System.
 - **Barrierefrei:** Zahlen sind der primäre Träger (Farbe nur Begleitung),
   große Touchziele (≥ 44 px, auch 6×6 auf 320 px), Kontraste Text ≥ 4,5 : 1
   und Linien/UI ≥ 3 : 1, Fokusfalle in Overlays, Screenreader-Ansagen,
