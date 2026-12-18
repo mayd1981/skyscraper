@@ -548,6 +548,115 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
           return out;
         }
 
+        function createStore() {
+          return { version: 1, levels: {}, drafts: {}, theme: 'auto', introSeen: false };
+        }
+
+        function isUnlocked(store, lv) {
+          if (!Number.isInteger(lv) || lv < 1 || lv > TOTAL_LEVELS) return false;
+          if (lv === 1) return true;
+          if (!store || !store.levels || typeof store.levels !== 'object') return false;
+          return Object.prototype.hasOwnProperty.call(store.levels, String(lv - 1));
+        }
+
+        function sanitizeStore(raw) {
+          var out = createStore();
+          if (typeof raw === 'string') {
+            try {
+              raw = JSON.parse(raw);
+            } catch (e) {
+              raw = null;
+            }
+          }
+          if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+          if (raw.theme === 'auto' || raw.theme === 'light' || raw.theme === 'dark') out.theme = raw.theme;
+          out.introSeen = raw.introSeen === true;
+          var lv;
+          if (raw.levels && typeof raw.levels === 'object' && !Array.isArray(raw.levels)) {
+            for (lv = 1; lv <= TOTAL_LEVELS; lv++) {
+              var entry = raw.levels[String(lv)];
+              if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+              var bt = entry.bestTime;
+              if (typeof bt !== 'number' || !isFinite(bt) || bt < 0) continue;
+              out.levels[String(lv)] = { stars: starsForLevel(lv), bestTime: Math.max(0, Math.round(bt)) };
+            }
+          }
+          if (raw.drafts && typeof raw.drafts === 'object' && !Array.isArray(raw.drafts)) {
+            for (lv = 1; lv <= TOTAL_LEVELS; lv++) {
+              var key = String(lv);
+              var draft = raw.drafts[key];
+              if (!draft || typeof draft !== 'object' || Array.isArray(draft)) continue;
+              if (!isUnlocked(out, lv)) continue;
+              var level = getLevel(lv);
+              var n = level.size;
+              var grid = draft.grid;
+              if (!Array.isArray(grid) || grid.length !== n * n) continue;
+              var valid = true;
+              var i;
+              for (i = 0; i < n * n; i++) {
+                var v = grid[i];
+                if (!Number.isInteger(v) || v < 0 || v > n) { valid = false; break; }
+              }
+              if (!valid) continue;
+              var givens = level.givens || [];
+              for (i = 0; i < givens.length; i++) {
+                if (grid[givens[i][0]] !== givens[i][1]) { valid = false; break; }
+              }
+              if (!valid) continue;
+              var elapsed = draft.elapsed;
+              if (typeof elapsed !== 'number' || !isFinite(elapsed) || elapsed < 0) continue;
+              out.drafts[key] = { grid: grid.slice(), elapsed: elapsed };
+            }
+          }
+          return out;
+        }
+
+        function recordResult(store, lv, elapsedSeconds) {
+          if (!store || !Number.isInteger(lv) || lv < 1 || lv > TOTAL_LEVELS) return store;
+          if (!store.levels || typeof store.levels !== 'object') store.levels = {};
+          if (!store.drafts || typeof store.drafts !== 'object') store.drafts = {};
+          var seconds = (typeof elapsedSeconds === 'number' && isFinite(elapsedSeconds)) ? Math.max(0, Math.round(elapsedSeconds)) : 0;
+          var key = String(lv);
+          var prev = store.levels[key];
+          var best = seconds;
+          if (prev && typeof prev.bestTime === 'number' && isFinite(prev.bestTime) && prev.bestTime >= 0) {
+            best = Math.min(Math.max(0, Math.round(prev.bestTime)), seconds);
+          }
+          store.levels[key] = { stars: starsForLevel(lv), bestTime: best };
+          delete store.drafts[key];
+          return store;
+        }
+
+        function totalStars(store) {
+          if (!store || !store.levels || typeof store.levels !== 'object') return 0;
+          var total = 0;
+          for (var lv = 1; lv <= TOTAL_LEVELS; lv++) {
+            var entry = store.levels[String(lv)];
+            if (entry && typeof entry === 'object' && typeof entry.bestTime === 'number' && isFinite(entry.bestTime) && entry.bestTime >= 0) {
+              total += starsForLevel(lv);
+            }
+          }
+          return total;
+        }
+
+        function getHint(level, grid) {
+          var n = level.size;
+          var g = (Array.isArray(grid) && grid.length === n * n) ? grid : emptyGrid(level);
+          var givens = level.givens || [];
+          var givenSet = {};
+          for (var gi = 0; gi < givens.length; gi++) givenSet[givens[gi][0]] = true;
+          var i;
+          for (i = 0; i < n * n; i++) {
+            if (givenSet[i]) continue;
+            if (g[i] !== 0 && g[i] !== level.solution[i]) return { kind: 'wrong', index: i };
+          }
+          for (i = 0; i < n * n; i++) {
+            if (givenSet[i]) continue;
+            if (g[i] === 0) return { kind: 'value', index: i, value: level.solution[i] };
+          }
+          return { kind: 'solved' };
+        }
+
         return {
           visibleCount: visibleCount,
           computeClues: computeClues,
@@ -566,6 +675,12 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
           generateLevel: generateLevel,
           getLevel: getLevel,
           getAllLevels: getAllLevels,
+          createStore: createStore,
+          sanitizeStore: sanitizeStore,
+          recordResult: recordResult,
+          isUnlocked: isUnlocked,
+          totalStars: totalStars,
+          getHint: getHint,
         };
       })();
 

@@ -243,3 +243,160 @@ test('generateLevel: ungültige Levelnummern werfen RangeError', () => {
   assert.throws(() => core.getLevel(0), RangeError);
   assert.throws(() => core.getLevel(61), RangeError);
 });
+
+test('Store: Defaults und defensives Bereinigen', () => {
+  const { core } = loadApp();
+  const fresh = core.createStore();
+  assert.deepEqual(fresh, { version: 1, levels: {}, drafts: {}, theme: 'auto', introSeen: false });
+  for (const raw of [null, undefined, 'kaputt', 42, { foo: 1 }]) {
+    const s = core.sanitizeStore(raw);
+    assert.deepEqual(s, { version: 1, levels: {}, drafts: {}, theme: 'auto', introSeen: false });
+  }
+  const dirty = core.sanitizeStore({
+    version: 99,
+    foo: 'weg',
+    levels: {
+      '1': { stars: 3, bestTime: 42, extra: true },
+      '2': { stars: 1, bestTime: -5 },
+      '3': { stars: 1, bestTime: NaN },
+      '4': { stars: 1, bestTime: Infinity },
+      '61': { stars: 1, bestTime: 10 },
+      'x': { stars: 1, bestTime: 10 },
+    },
+    drafts: {},
+    theme: 'neon',
+    introSeen: 'ja',
+  });
+  assert.equal(dirty.version, 1);
+  assert.deepEqual(Object.keys(dirty.levels).sort(), ['1']);
+  assert.deepEqual(dirty.levels['1'], { stars: 1, bestTime: 42 });
+  assert.equal(dirty.theme, 'auto');
+  assert.equal(dirty.introSeen, false);
+  assert.equal('foo' in dirty, false);
+  assert.equal(core.sanitizeStore(JSON.stringify({ theme: 'dark', introSeen: true })).theme, 'dark');
+  assert.equal(core.sanitizeStore({ introSeen: true }).introSeen, true);
+});
+
+test('sanitizeStore: Drafts nur gültig, freigespielt und mit unveränderten Vorgaben', () => {
+  const { core } = loadApp();
+  const lv1 = core.getLevel(1);
+  const lv21 = core.getLevel(21);
+  const lv1Grid = core.emptyGrid(lv1);
+  const solved = {};
+  for (let i = 1; i <= 27; i++) solved[String(i)] = { stars: core.starsForLevel(i), bestTime: 10 };
+  const validDraft = { grid: lv1Grid.slice(), elapsed: 23 };
+  const good = core.sanitizeStore({
+    levels: { '1': { stars: 1, bestTime: 10 } },
+    drafts: { '1': validDraft, '3': { grid: core.emptyGrid(core.getLevel(3)), elapsed: 5 } },
+  });
+  assert.deepEqual(good.drafts['1'], { grid: lv1Grid, elapsed: 23 });
+  assert.equal(good.drafts['3'], undefined, 'Level 3 ist ohne Level 2 gelöst noch gesperrt');
+
+  const locked = core.sanitizeStore({
+    drafts: { '2': { grid: core.emptyGrid(core.getLevel(2)), elapsed: 5 } },
+  });
+  assert.deepEqual(locked.drafts, {});
+
+  const wrongLen = lv21.solution.slice(0, 24);
+  const alteredGiven = lv21GridWithGivenChange(core, lv21);
+  const badValue = lv21.solution.slice();
+  badValue[0] = 7;
+  const badFraction = lv21.solution.slice();
+  badFraction[0] = 1.5;
+  const noTime = { grid: lv21.solution.slice(), elapsed: -1 };
+  const nanTime = { grid: lv21.solution.slice(), elapsed: NaN };
+  const infTime = { grid: lv21.solution.slice(), elapsed: Infinity };
+  const sanitized = core.sanitizeStore({
+    levels: solved,
+    drafts: {
+      '21': { grid: wrongLen, elapsed: 5 },
+      '22': { grid: alteredGiven, elapsed: 5 },
+      '23': { grid: badValue, elapsed: 5 },
+      '24': { grid: badFraction, elapsed: 5 },
+      '25': noTime,
+      '26': nanTime,
+      '27': infTime,
+      '28': { grid: core.emptyGrid(core.getLevel(28)), elapsed: 7 },
+      '61': { grid: lv21.solution.slice(), elapsed: 1 },
+    },
+  });
+  for (const k of ['21', '22', '23', '24', '25', '26', '27', '61']) {
+    assert.equal(sanitized.drafts[k], undefined, 'Draft ' + k + ' verworfen');
+  }
+  assert.deepEqual(sanitized.drafts['28'], { grid: core.emptyGrid(core.getLevel(28)), elapsed: 7 });
+});
+
+function lv21GridWithGivenChange(core, level) {
+  const grid = core.emptyGrid(level);
+  if (level.givens.length) {
+    const g = level.givens[0];
+    grid[g[0]] = g[1] === level.size ? 1 : g[1] + 1;
+  } else {
+    grid[0] = 1;
+  }
+  return grid;
+}
+
+test('recordResult, isUnlocked und totalStars', () => {
+  const { core } = loadApp();
+  const store = core.createStore();
+  assert.equal(core.isUnlocked(store, 1), true);
+  assert.equal(core.isUnlocked(store, 2), false);
+  assert.equal(core.isUnlocked(store, 0), false);
+  assert.equal(core.isUnlocked(store, 61), false);
+  const returned = core.recordResult(store, 1, 42);
+  assert.equal(returned, store);
+  assert.deepEqual(store.levels['1'], { stars: 1, bestTime: 42 });
+  assert.equal(core.isUnlocked(store, 2), true);
+  core.recordResult(store, 1, 55);
+  assert.equal(store.levels['1'].bestTime, 42);
+  core.recordResult(store, 1, 30);
+  assert.equal(store.levels['1'].bestTime, 30);
+  store.drafts['1'] = { grid: core.emptyGrid(core.getLevel(1)), elapsed: 5 };
+  core.recordResult(store, 1, 31);
+  assert.equal(store.drafts['1'], undefined, 'Draft nach Sieg gelöscht');
+  const before = JSON.stringify(store);
+  core.recordResult(store, 0, 10);
+  core.recordResult(store, 61, 10);
+  assert.equal(JSON.stringify(store), before, 'ungültige Level ändern nichts');
+  const s2 = core.createStore();
+  core.recordResult(s2, 1, -5.2);
+  assert.deepEqual(s2.levels['1'], { stars: 1, bestTime: 0 });
+  const s3 = core.createStore();
+  core.recordResult(s3, 1, 12.6);
+  assert.deepEqual(s3.levels['1'], { stars: 1, bestTime: 13 });
+  core.recordResult(s3, 21, 20);
+  assert.deepEqual(s3.levels['21'], { stars: 2, bestTime: 20 });
+  core.recordResult(s3, 41, 20);
+  assert.deepEqual(s3.levels['41'], { stars: 3, bestTime: 20 });
+  assert.equal(core.totalStars(s3), 6);
+  const tampered = { version: 1, levels: { '1': { stars: 9, bestTime: 1 }, '99': { stars: 3, bestTime: 1 } }, drafts: {}, theme: 'auto', introSeen: false };
+  assert.equal(core.totalStars(tampered), 1);
+});
+
+test('getHint: priorisiert falsche Zellen, dann leere Zellen, nie Vorgaben', () => {
+  const { core } = loadApp();
+  const lv = core.getLevel(1);
+  const empty = core.emptyGrid(lv);
+  const givenIdx = lv.givens.length ? lv.givens[0][0] : -1;
+
+  const h0 = core.getHint(lv, empty);
+  assert.equal(h0.kind, 'value');
+  const firstEmpty = empty.findIndex((v, i) => v === 0 && !lv.givens.some((g) => g[0] === i));
+  assert.equal(h0.index, firstEmpty);
+  assert.equal(h0.value, lv.solution[firstEmpty]);
+  if (givenIdx >= 0) assert.notEqual(h0.index, givenIdx, 'Vorgabe wird nicht als Tipp-Zelle vorgeschlagen');
+
+  const wrong = empty.slice();
+  const wrongIdx = lv.solution.findIndex((v, i) => empty[i] === 0 && !lv.givens.some((g) => g[0] === i));
+  wrong[wrongIdx] = lv.solution[wrongIdx] === lv.size ? 1 : lv.solution[wrongIdx] + 1;
+  const hWrong = core.getHint(lv, wrong);
+  assert.equal(hWrong.kind, 'wrong');
+  assert.equal(hWrong.index, wrongIdx);
+
+  const solved = core.getHint(lv, lv.solution);
+  assert.deepEqual(solved, { kind: 'solved' });
+
+  const hAfter = core.getHint(lv, wrong);
+  assert.equal(hAfter.kind, 'wrong', 'falsche Zelle bleibt vor leeren priorisiert');
+});
