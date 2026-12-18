@@ -400,6 +400,65 @@ footer.footer {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
   outline: none;
 }
+.ov-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.ov-tabs .btn {
+  flex: 1 1 30%;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 0.9rem;
+  padding: 6px 6px;
+}
+.level-summary {
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.2rem, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.level-btn {
+  min-height: 52px;
+  min-width: 0;
+  border-radius: 14px;
+  border: 2.5px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 800;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--line);
+}
+.level-btn.lock {
+  color: var(--muted);
+  cursor: not-allowed;
+  border-style: dashed;
+  box-shadow: none;
+}
+.level-btn.done { border-color: var(--ok); }
+.level-btn.current { outline: 3px solid var(--focus); outline-offset: 1px; }
+.level-num { font-size: 1.05rem; font-weight: 900; line-height: 1; }
+.level-stars { font-size: 0.72rem; color: var(--accent); letter-spacing: 1px; line-height: 1; }
+.level-best { font-size: 0.68rem; color: var(--muted); line-height: 1; }
+.level-lock { display: block; color: var(--muted); margin-top: 2px; }
+.win-stars {
+  font-size: 1.9rem;
+  line-height: 1.1;
+  color: var(--accent);
+  letter-spacing: 4px;
+  margin: 2px 0 8px;
+}
 .ov-title {
   margin: 0 0 10px;
   font-size: clamp(1.25rem, 5vw, 1.6rem);
@@ -515,6 +574,7 @@ footer.footer {
           </div>
         </div>
         <div class="top-actions">
+          <button id="btn-levels" class="round-btn" type="button" aria-label="Level auswählen" title="Level"><span aria-hidden="true">▦</span></button>
           <button id="btn-theme" class="round-btn" type="button" aria-label="Farbschema wechseln" title="Farbschema wechseln"><span id="theme-icon" aria-hidden="true">◐</span></button>
           <button id="btn-help" class="round-btn" type="button" aria-label="Hilfe" title="Hilfe"><span aria-hidden="true">?</span></button>
         </div>
@@ -1364,7 +1424,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
 
       function setOverlay(opts) {
         opts = opts || {};
-        lastFocus = document.activeElement;
+        if (overlayEl.hidden) lastFocus = document.activeElement;
         ovTitle.textContent = opts.title || '';
         ovBody.innerHTML = opts.body || '';
         ovActions.innerHTML = '';
@@ -1498,6 +1558,11 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
       if (btnHelp) btnHelp.addEventListener('click', function () {
         if (game && game.finished && overlayEl.hidden) return;
         openHelp();
+      });
+      var btnLevelsHeader = document.getElementById('btn-levels');
+      if (btnLevelsHeader) btnLevelsHeader.addEventListener('click', function () {
+        if (game && game.finished && overlayEl.hidden) return;
+        openLevelSelect();
       });
       if (overlayEl) {
         overlayEl.addEventListener('click', function (e) {
@@ -2132,7 +2197,8 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
           winTimer = null;
           if (!game || game.levelNum !== lv || !game.finished) return;
           if (!overlayEl.hidden) return;
-          showWinOverlay(stars, seconds, isNewBest, lv);
+          if (lv === CORE.TOTAL_LEVELS) showFinalOverlay(CORE.totalStars(store));
+          else showWinOverlay(stars, seconds, isNewBest, lv);
         }, delay);
       }
 
@@ -2167,7 +2233,177 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
                 startLevel(lv);
               },
             },
+            {
+              label: 'Level',
+              id: 'btn-win-level',
+              onClick: function () {
+                openLevelSelect();
+              },
+            },
           ],
+        });
+      }
+
+      var levelSelectSection = 0;
+
+      function solvedCount() {
+        var count = 0;
+        for (var lv = 1; lv <= CORE.TOTAL_LEVELS; lv++) {
+          if (store.levels[String(lv)]) count++;
+        }
+        return count;
+      }
+
+      function lockSvg() {
+        return '<svg class="level-lock" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">' +
+          '<rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor"/>' +
+          '<path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>';
+      }
+
+      function levelSelectBody(sectionIdx) {
+        var sec = CORE.SECTIONS[sectionIdx];
+        var total = CORE.totalStars(store);
+        var html = '<p id="level-summary" class="level-summary">' + solvedCount() + '/' + CORE.TOTAL_LEVELS + ' gelöst · ' + total + ' ★</p>';
+        html += '<div class="ov-tabs" role="tablist" aria-label="Stadtgröße">';
+        CORE.SECTIONS.forEach(function (s) {
+          var active = s.id === sectionIdx;
+          html += '<button type="button" role="tab" id="ov-tab-' + s.id + '" class="btn ov-tab' + (active ? ' primary' : '') +
+            '" data-section="' + s.id + '" aria-selected="' + (active ? 'true' : 'false') +
+            '" aria-controls="level-grid" tabindex="' + (active ? '0' : '-1') + '">' +
+            s.name + ' ' + s.size + '×' + s.size + '</button>';
+        });
+        html += '</div><div id="level-grid" class="level-grid" role="tabpanel" aria-labelledby="ov-tab-' + sectionIdx + '">';
+        for (var lv = sec.firstLevel; lv <= sec.lastLevel; lv++) {
+          var unlocked = CORE.isUnlocked(store, lv);
+          var entry = store.levels[String(lv)];
+          var solved = !!entry;
+          var stars = solved ? CORE.starsForLevel(lv) : 0;
+          var starText = '';
+          for (var i = 0; i < stars; i++) starText += '★';
+          var bestText = solved && entry && typeof entry.bestTime === 'number' ? formatTime(entry.bestTime) : '';
+          var label = 'Level ' + lv;
+          if (!unlocked) label += ', noch gesperrt';
+          else if (solved) label += ', gelöst' + (stars === 1 ? ', 1 Stern' : ', ' + stars + ' Sterne') + (bestText ? ', Bestzeit ' + bestText : '');
+          else label += ', spielbar';
+          if (game && game.level.lv === lv) label += ', aktuell';
+          html += '<button type="button" class="level-btn' +
+            (unlocked ? '' : ' lock') +
+            (solved ? ' done' : '') +
+            (game && game.level.lv === lv ? ' current' : '') +
+            '" data-level="' + lv + '"' + (unlocked ? '' : ' disabled') +
+            ' aria-label="' + label + '">' +
+            '<span class="level-num">' + lv + '</span>' +
+            (unlocked
+              ? (solved ? '<span class="level-stars" aria-hidden="true">' + starText + '</span>' : '') +
+                (bestText ? '<span class="level-best" aria-hidden="true">' + bestText + '</span>' : '')
+              : lockSvg()) +
+            '</button>';
+        }
+        html += '</div>';
+        return html;
+      }
+
+      function renderLevelSelect(sectionIdx) {
+        if (typeof sectionIdx === 'number') levelSelectSection = sectionIdx;
+        if (!CORE.SECTIONS[levelSelectSection]) levelSelectSection = 0;
+        setOverlay({
+          title: 'WÄHLE DEIN LEVEL',
+          body: levelSelectBody(levelSelectSection),
+          closable: true,
+          actions: [
+            {
+              label: 'Weiter',
+              primary: true,
+              id: 'btn-levels-next',
+              onClick: function () {
+                var next = getNextLevel();
+                closeOverlay(false);
+                startLevel(next || 1);
+              },
+            },
+            {
+              label: 'Schließen',
+              id: 'btn-levels-close',
+              onClick: function () { closeOverlay(); },
+            },
+          ],
+        });
+        var tabs = ovBody.querySelectorAll('.ov-tab');
+        for (var ti = 0; ti < tabs.length; ti++) {
+          (function (tab) {
+            tab.addEventListener('click', function () {
+              renderLevelSelect(Number(tab.getAttribute('data-section')));
+            });
+            tab.addEventListener('keydown', function (e) {
+              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+              e.preventDefault();
+              var cur = Number(tab.getAttribute('data-section'));
+              var next = (cur + (e.key === 'ArrowRight' ? 1 : 2)) % 3;
+              renderLevelSelect(next);
+              var el = document.getElementById('ov-tab-' + next);
+              if (el) el.focus();
+            });
+          })(tabs[ti]);
+        }
+        var levelBtns = ovBody.querySelectorAll('.level-btn:not([disabled])');
+        for (var li = 0; li < levelBtns.length; li++) {
+          (function (btn) {
+            btn.addEventListener('click', function () {
+              var lv = Number(btn.getAttribute('data-level'));
+              closeOverlay(false);
+              startLevel(lv);
+              if (cellEls[game.selected]) cellEls[game.selected].focus({ preventScroll: true });
+            });
+          })(levelBtns[li]);
+        }
+      }
+
+      function openLevelSelect(sectionIdx) {
+        if (typeof sectionIdx === 'number' && CORE.SECTIONS[sectionIdx]) {
+          levelSelectSection = sectionIdx;
+        } else if (game) {
+          levelSelectSection = CORE.sectionForLevel(game.level.lv).id;
+        } else {
+          levelSelectSection = 0;
+        }
+        renderLevelSelect();
+      }
+
+      function showFinalOverlay(totalStarsValue) {
+        setOverlay({
+          title: 'ALLE 60 GESCHAFFT!',
+          body: '<p class="win-stars" aria-hidden="true">★★★</p>' +
+            '<p>Du hast alle 60 Level gelöst!</p>' +
+            '<p><strong>' + totalStarsValue + ' ★</strong> gesammelt</p>',
+          closable: false,
+          actions: [
+            {
+              label: 'Nochmal',
+              id: 'btn-final-again',
+              onClick: function () {
+                delete store.drafts['60'];
+                saveStore();
+                closeOverlay(false);
+                startLevel(60);
+              },
+            },
+            {
+              label: 'Level',
+              primary: true,
+              id: 'btn-final-level',
+              onClick: function () {
+                openLevelSelect(2);
+              },
+            },
+          ],
+        });
+      }
+
+      function registerSW() {
+        if (!('serviceWorker' in navigator)) return;
+        if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('sw.js').catch(function () { /* egal */ });
         });
       }
 
@@ -2191,6 +2427,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
       applyTheme(store.theme);
       maybeShowIntro();
       startLevel(startLevelForLoad());
+      registerSW();
     })();
   </script>
 </body>
