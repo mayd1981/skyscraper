@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Skyscraper Stadt mit Auge">
-  <rect width="512" height="512" rx="112" fill="#fff2cf"/>
+  <rect width="512" height="512" fill="#fff2cf"/>
   <circle cx="392" cy="118" r="62" fill="#ffcf24"/>
   <g stroke="#1b1626" stroke-width="12" stroke-linejoin="round">
     <rect x="88" y="270" width="92" height="152" rx="14" fill="#ff9ab5"/>
