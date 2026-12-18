@@ -46,7 +46,7 @@
   --num-5-ink: #ffffff;
   --num-6-bg: #0f6b63;
   --num-6-ink: #ffffff;
-  --clue-w: clamp(20px, 5.5vw, 30px);
+  --clue-w: clamp(21px, 6.2vw, 34px);
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 :root[data-theme="dark"] {
@@ -206,9 +206,9 @@ main { display: flex; flex-direction: column; gap: 10px; }
   grid-template-columns: var(--clue-w) repeat(var(--size, 4), minmax(0, 1fr)) var(--clue-w);
   min-height: 0;
 }
-.board[data-size="4"] { max-width: 360px; }
-.board[data-size="5"] { max-width: 400px; }
-.board[data-size="6"] { max-width: 420px; }
+.board[data-size="4"] { max-width: 360px; --clue-w: clamp(26px, 7vw, 40px); }
+.board[data-size="5"] { max-width: 400px; --clue-w: clamp(24px, 6.6vw, 36px); }
+.board[data-size="6"] { max-width: 420px; --clue-w: clamp(21px, 6.2vw, 34px); }
 .clue {
   display: flex;
   flex-direction: column;
@@ -223,19 +223,28 @@ main { display: flex; flex-direction: column; gap: 10px; }
   min-height: 0;
   font-weight: 800;
   line-height: 1;
-  font-size: clamp(0.78rem, 3vw, 1rem);
+  font-size: clamp(16px, 4.4vw, 22px);
   overflow: hidden;
 }
 .clue[data-dir="top"], .clue[data-dir="bottom"] {
   flex-direction: row;
-  gap: 2px;
-  min-height: calc(var(--clue-w) - 2px);
+  gap: 3px;
+  min-height: calc(var(--clue-w) + 4px);
 }
 .clue[data-dir="left"], .clue[data-dir="right"] {
   flex-direction: column;
   margin: 2px 1px;
 }
-.clue .eye, .clue .clue-mark { font-size: 0.6em; line-height: 1; }
+.clue-num { font-size: 1.15em; font-weight: 900; line-height: 1; }
+.clue-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  font-size: 0.85em;
+  line-height: 1;
+}
+.clue-mark svg { width: 1.15em; height: 1.15em; display: block; }
 .clue.ok { background: var(--ok); color: var(--ok-ink); }
 .clue.bad { background: var(--bad); color: var(--bad-ink); }
 .clue-corner { background: transparent; }
@@ -606,7 +615,7 @@ footer.footer {
         <p id="feedback" class="feedback"></p>
       </section>
     </main>
-    <footer class="footer"><span>Skyscraper · <span id="app-version">v1.0.1</span></span></footer>
+    <footer class="footer"><span>Skyscraper · <span id="app-version">v1.0.2</span></span></footer>
   </div>
   <div id="overlay" class="overlay" hidden>
     <div id="overlay-card" class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="ov-title" tabindex="-1">
@@ -1681,6 +1690,10 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
         numberPadEl.appendChild(erase);
       }
 
+      var EYE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+        '<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<circle cx="12" cy="12" r="3.1" fill="currentColor"/></svg>';
+
       function clueBaseLabel(dir, index) {
         var prefix = dir === 'top' ? 'Von oben sichtbar: ' : dir === 'right' ? 'Von rechts sichtbar: ' :
           dir === 'bottom' ? 'Von unten sichtbar: ' : 'Von links sichtbar: ';
@@ -1719,7 +1732,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
           var mark = document.createElement('span');
           mark.className = 'clue-mark';
           mark.setAttribute('aria-hidden', 'true');
-          mark.textContent = '◉';
+          mark.innerHTML = EYE_SVG;
           var num = document.createElement('span');
           num.className = 'clue-num';
           num.textContent = String(level.clues[dir][index]);
@@ -1820,7 +1833,11 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
             clueEl.classList.toggle('ok', st === 'ok');
             clueEl.classList.toggle('bad', st === 'bad');
             var markEl = clueEl.querySelector('.clue-mark');
-            if (markEl) markEl.textContent = st === 'ok' ? '✓' : (st === 'bad' ? '⚠' : '◉');
+            if (markEl) {
+              if (st === 'ok') markEl.textContent = '✓';
+              else if (st === 'bad') markEl.textContent = '⚠';
+              else markEl.innerHTML = EYE_SVG;
+            }
             clueEl.setAttribute('aria-label', clueBaseLabel(dir, i) + (st === 'ok' ? ', passt' : (st === 'bad' ? ', passt nicht' : '')));
           }
         }
@@ -2433,7 +2450,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
         saveDraft();
       });
 
-      var version = (window.SKYSCRAPER_VERSION && window.SKYSCRAPER_VERSION.v) || '1.0.1';
+      var version = (window.SKYSCRAPER_VERSION && window.SKYSCRAPER_VERSION.v) || '1.0.2';
       var versionEl = document.getElementById('app-version');
       if (versionEl) versionEl.textContent = 'v' + version;
       applyTheme(store.theme);
