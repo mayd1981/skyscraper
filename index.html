@@ -131,6 +131,7 @@ button:focus-visible,
   font-size: clamp(1.25rem, 5vw, 1.8rem);
   line-height: 1.05;
   letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
 .brand .subtitle {
   margin: 1px 0 0;
@@ -191,7 +192,6 @@ main { display: flex; flex-direction: column; gap: 10px; }
 }
 .board {
   display: grid;
-  grid-template-columns: var(--clue-w) repeat(var(--size, 4), minmax(0, 1fr)) var(--clue-w);
   grid-template-rows: var(--clue-w) repeat(var(--size, 4), minmax(0, 1fr)) var(--clue-w);
   width: 100%;
   max-width: 420px;
@@ -202,6 +202,11 @@ main { display: flex; flex-direction: column; gap: 10px; }
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+}
+.board-row {
+  display: grid;
+  grid-template-columns: var(--clue-w) repeat(var(--size, 4), minmax(0, 1fr)) var(--clue-w);
+  min-height: 0;
 }
 .board[data-size="4"] { max-width: 360px; }
 .board[data-size="5"] { max-width: 400px; }
@@ -313,6 +318,8 @@ main { display: flex; flex-direction: column; gap: 10px; }
 .num-btn[data-num="6"] { background: var(--num-6-bg); color: var(--num-6-ink); border-color: transparent; }
 .num-btn.hint-target { outline: 3px solid var(--focus); outline-offset: 2px; }
 .num-erase {
+  grid-column: 1 / -1;
+  min-height: 44px;
   background: var(--panel);
   color: var(--text);
   font-size: 1rem;
@@ -369,6 +376,7 @@ footer.footer {
   padding-top: 2px;
 }
 
+.brand .subtitle { overflow-wrap: anywhere; }
 .overlay {
   position: fixed;
   inset: 0;
@@ -451,6 +459,25 @@ footer.footer {
 .ex-b[data-h="4"] { min-height: 76px; background: var(--num-4-bg); color: var(--num-4-ink); }
 .example-caption { font-size: 0.9rem; color: var(--muted); text-align: center; }
 
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confetti-bit {
+  position: absolute;
+  top: -16px;
+  width: 10px;
+  height: 14px;
+  border-radius: 3px;
+  animation: confetti-fall 1.1s ease-in forwards;
+}
+@keyframes confetti-fall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(110vh) rotate(540deg); opacity: 0.9; }
+}
 @media (max-width: 360px) {
   #app { padding: 8px 6px 16px; gap: 8px; }
   .brand-icon { width: 32px; height: 32px; }
@@ -1354,6 +1381,10 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
           ovActions.appendChild(b);
         });
         overlayEsc = opts.closable !== false;
+        if (game && !game.finished) {
+          pauseTimer();
+          saveDraft();
+        }
         overlayEl.hidden = false;
         if (appEl) appEl.inert = true;
         var target = null;
@@ -1377,6 +1408,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
           lastFocus.focus();
         }
         lastFocus = null;
+        if (game && !game.finished) resumeTimer();
       }
 
       function exampleHtml() {
@@ -1454,11 +1486,19 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
             return;
           }
           if (e.key === 'Tab') trapFocus(e);
+          return;
         }
+        if (e.key === 'Tab') return;
+        var t = e.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+        handleBoardKey(e);
       }
 
       if (btnTheme) btnTheme.addEventListener('click', cycleTheme);
-      if (btnHelp) btnHelp.addEventListener('click', openHelp);
+      if (btnHelp) btnHelp.addEventListener('click', function () {
+        if (game && game.finished && overlayEl.hidden) return;
+        openHelp();
+      });
       if (overlayEl) {
         overlayEl.addEventListener('click', function (e) {
           if (e.target === overlayEl && overlayEsc) closeOverlay();
@@ -1474,11 +1514,683 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
         }
       }
 
+      var boardEl = document.getElementById('board');
+      var placeholderEl = document.getElementById('board-placeholder');
+      var numberPadEl = document.getElementById('number-pad');
+      var controlsEl = document.getElementById('controls');
+      var feedbackEl = document.getElementById('feedback');
+      var levelLabelEl = document.getElementById('level-label');
+      var totalStarsEl = document.getElementById('total-stars');
+      var btnHint = null;
+      var btnUndo = null;
+      var btnReset = null;
+      var game = null;
+      var hint = null;
+      var winTimer = null;
+      var cellEls = [];
+      var clueEls = { top: [], right: [], bottom: [], left: [] };
+
+      function prefersReducedMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      }
+
+      function setFeedback(msg, kind) {
+        if (!feedbackEl) return;
+        feedbackEl.textContent = msg || '';
+        if (kind) feedbackEl.setAttribute('data-kind', kind);
+        else feedbackEl.removeAttribute('data-kind');
+      }
+
+      function formatTime(sec) {
+        var s = Math.max(0, Math.round(sec));
+        var m = Math.floor(s / 60);
+        var r = s % 60;
+        return m + ':' + (r < 10 ? '0' : '') + r;
+      }
+
+      function ensureControls() {
+        if (btnHint) return;
+        controlsEl.innerHTML = '';
+        btnHint = document.createElement('button');
+        btnHint.type = 'button';
+        btnHint.id = 'btn-hint';
+        btnHint.className = 'btn';
+        btnHint.textContent = 'Tipp';
+        btnHint.setAttribute('aria-label', 'Tipp geben');
+        btnHint.addEventListener('click', doHint);
+        controlsEl.appendChild(btnHint);
+
+        btnUndo = document.createElement('button');
+        btnUndo.type = 'button';
+        btnUndo.id = 'btn-undo';
+        btnUndo.className = 'btn';
+        btnUndo.textContent = 'Zurück';
+        btnUndo.setAttribute('aria-label', 'Zurück');
+        btnUndo.addEventListener('click', undoMove);
+        controlsEl.appendChild(btnUndo);
+
+        btnReset = document.createElement('button');
+        btnReset.type = 'button';
+        btnReset.id = 'btn-reset';
+        btnReset.className = 'btn';
+        btnReset.textContent = 'Neu';
+        btnReset.setAttribute('aria-label', 'Neu');
+        btnReset.addEventListener('click', resetAll);
+        controlsEl.appendChild(btnReset);
+      }
+
+      function renderNumberPad(n) {
+        numberPadEl.innerHTML = '';
+        numberPadEl.setAttribute('data-cols', n <= 4 ? '4' : '3');
+        for (var v = 1; v <= n; v++) {
+          (function (val) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'num-btn';
+            b.id = 'num-btn-' + val;
+            b.setAttribute('data-num', String(val));
+            b.setAttribute('aria-label', 'Zahl ' + val);
+            b.textContent = String(val);
+            b.addEventListener('click', function () { inputNumber(val); });
+            numberPadEl.appendChild(b);
+          })(v);
+        }
+        var erase = document.createElement('button');
+        erase.type = 'button';
+        erase.className = 'num-btn num-erase';
+        erase.id = 'num-erase';
+        erase.setAttribute('aria-label', 'Löschen');
+        erase.innerHTML = '<span aria-hidden="true">⌫</span><span>Löschen</span>';
+        erase.addEventListener('click', eraseCell);
+        numberPadEl.appendChild(erase);
+      }
+
+      function clueBaseLabel(dir, index) {
+        var prefix = dir === 'top' ? 'Von oben sichtbar: ' : dir === 'right' ? 'Von rechts sichtbar: ' :
+          dir === 'bottom' ? 'Von unten sichtbar: ' : 'Von links sichtbar: ';
+        return prefix + game.level.clues[dir][index];
+      }
+
+      function renderBoard() {
+        var level = game.level;
+        var n = level.size;
+        boardEl.innerHTML = '';
+        boardEl.style.setProperty('--size', String(n));
+        boardEl.dataset.size = String(n);
+        boardEl.setAttribute('aria-label', 'Skyscraper-Rätsel ' + n + ' mal ' + n);
+        cellEls = [];
+        clueEls = { top: [], right: [], bottom: [], left: [] };
+
+        function makeRow() {
+          var row = document.createElement('div');
+          row.className = 'board-row';
+          row.setAttribute('role', 'row');
+          return row;
+        }
+        function makeCorner() {
+          var d = document.createElement('div');
+          d.className = 'clue-corner';
+          d.setAttribute('aria-hidden', 'true');
+          return d;
+        }
+        function makeClue(dir, index) {
+          var d = document.createElement('div');
+          d.className = 'clue';
+          d.setAttribute('data-dir', dir);
+          d.setAttribute('data-index', String(index));
+          d.setAttribute('role', (dir === 'top' || dir === 'bottom') ? 'columnheader' : 'rowheader');
+          d.setAttribute('aria-label', clueBaseLabel(dir, index));
+          var mark = document.createElement('span');
+          mark.className = 'clue-mark';
+          mark.setAttribute('aria-hidden', 'true');
+          mark.textContent = '◉';
+          var num = document.createElement('span');
+          num.className = 'clue-num';
+          num.textContent = String(level.clues[dir][index]);
+          d.appendChild(mark);
+          d.appendChild(num);
+          clueEls[dir][index] = d;
+          return d;
+        }
+
+        var row = makeRow();
+        row.appendChild(makeCorner());
+        for (var cTop = 0; cTop < n; cTop++) row.appendChild(makeClue('top', cTop));
+        row.appendChild(makeCorner());
+        boardEl.appendChild(row);
+
+        for (var r = 0; r < n; r++) {
+          row = makeRow();
+          row.appendChild(makeClue('left', r));
+          for (var c = 0; c < n; c++) {
+            (function (rr, cc) {
+              var idx = rr * n + cc;
+              var cell = document.createElement('div');
+              cell.className = 'cell';
+              cell.setAttribute('role', 'gridcell');
+              cell.setAttribute('data-r', String(rr));
+              cell.setAttribute('data-c', String(cc));
+              cell.setAttribute('data-idx', String(idx));
+              cell.tabIndex = -1;
+              cell.addEventListener('click', function () {
+                selectCell(rr, cc, true);
+                if (game && game.givenSet[idx]) {
+                  setFeedback('Diese Zahl ist vorgegeben.');
+                  announce('Diese Zahl ist vorgegeben.');
+                }
+              });
+              cellEls[idx] = cell;
+              row.appendChild(cell);
+            })(r, c);
+          }
+          row.appendChild(makeClue('right', r));
+          boardEl.appendChild(row);
+        }
+
+        row = makeRow();
+        row.appendChild(makeCorner());
+        for (var cBot = 0; cBot < n; cBot++) row.appendChild(makeClue('bottom', cBot));
+        row.appendChild(makeCorner());
+        boardEl.appendChild(row);
+
+        if (placeholderEl) placeholderEl.hidden = true;
+        boardEl.hidden = false;
+      }
+
+      function updateBoard() {
+        if (!game) return;
+        var level = game.level;
+        var n = level.size;
+        var grid = game.grid;
+        var conflicts = CORE.findConflicts(level, grid);
+        var clueFb = CORE.clueFeedback(level, grid);
+        var i;
+        for (i = 0; i < n * n; i++) {
+          var cell = cellEls[i];
+          if (!cell) continue;
+          var r = Math.floor(i / n);
+          var c = i % n;
+          var v = grid[i];
+          var isGiven = !!game.givenSet[i];
+          cell.textContent = v ? String(v) : '';
+          cell.className = 'cell' +
+            (v ? ' num-' + v : '') +
+            (isGiven ? ' given' : '') +
+            (i === game.selected ? ' selected' : '') +
+            (conflicts[i] ? ' conflict' : '') +
+            (hint && hint.index === i ? ' hint-cell' : '');
+          cell.tabIndex = i === game.selected ? 0 : -1;
+          if (conflicts[i]) {
+            var mark = document.createElement('span');
+            mark.className = 'conflict-mark';
+            mark.setAttribute('aria-hidden', 'true');
+            mark.textContent = '!';
+            cell.appendChild(mark);
+          }
+          var base = 'Zeile ' + (r + 1) + ', Spalte ' + (c + 1);
+          var label;
+          if (isGiven) label = base + ', ' + v + ', vorgegeben';
+          else if (v) label = base + ', ' + v + (conflicts[i] ? ', doppelt' : '');
+          else label = base + ', leer';
+          cell.setAttribute('aria-label', label);
+        }
+        var dirs = ['top', 'right', 'bottom', 'left'];
+        for (var d = 0; d < dirs.length; d++) {
+          var dir = dirs[d];
+          for (i = 0; i < n; i++) {
+            var clueEl = clueEls[dir][i];
+            if (!clueEl) continue;
+            var st = clueFb[dir][i];
+            clueEl.classList.toggle('ok', st === 'ok');
+            clueEl.classList.toggle('bad', st === 'bad');
+            var markEl = clueEl.querySelector('.clue-mark');
+            if (markEl) markEl.textContent = st === 'ok' ? '✓' : (st === 'bad' ? '⚠' : '◉');
+            clueEl.setAttribute('aria-label', clueBaseLabel(dir, i) + (st === 'ok' ? ', passt' : (st === 'bad' ? ', passt nicht' : '')));
+          }
+        }
+        var numBtns = numberPadEl.querySelectorAll('.num-btn');
+        for (i = 0; i < numBtns.length; i++) {
+          var nb = numBtns[i];
+          var should = hint && hint.kind === 'value' && nb.getAttribute('data-num') === String(hint.value);
+          nb.classList.toggle('hint-target', !!should);
+        }
+      }
+
+      function hasUserNumbers() {
+        if (!game) return false;
+        for (var i = 0; i < game.grid.length; i++) {
+          if (!game.givenSet[i] && game.grid[i] !== 0) return true;
+        }
+        return false;
+      }
+
+      function updateControls() {
+        if (!game || !btnUndo) return;
+        var canUndo = game.history.length > 0 && !game.finished;
+        var canReset = !game.finished && hasUserNumbers();
+        btnUndo.classList.toggle('noop', !canUndo);
+        btnUndo.setAttribute('aria-disabled', canUndo ? 'false' : 'true');
+        btnReset.classList.toggle('noop', !canReset);
+        btnReset.setAttribute('aria-disabled', canReset ? 'false' : 'true');
+        btnHint.classList.toggle('noop', !!game.finished);
+        btnHint.setAttribute('aria-disabled', game.finished ? 'true' : 'false');
+        var finishPending = !!game.finished && overlayEl.hidden;
+        if (btnHelp) btnHelp.setAttribute('aria-disabled', finishPending ? 'true' : 'false');
+        var btnLevels = document.getElementById('btn-levels');
+        if (btnLevels) btnLevels.setAttribute('aria-disabled', finishPending ? 'true' : 'false');
+      }
+
+      function updateHud() {
+        if (!game) return;
+        var n = game.level.size;
+        levelLabelEl.textContent = 'Level ' + game.level.lv + ' · ' + n + '×' + n;
+        var total = CORE.totalStars(store);
+        totalStarsEl.textContent = total + ' ★';
+        totalStarsEl.setAttribute('aria-label', 'Sterne gesamt: ' + total);
+      }
+
+      function currentElapsedMs() {
+        if (!game) return 0;
+        return game.elapsedMs + (game.runningSince !== null ? Math.max(0, Date.now() - game.runningSince) : 0);
+      }
+
+      function pauseTimer() {
+        if (!game) return;
+        if (game.runningSince !== null) {
+          game.elapsedMs += Math.max(0, Date.now() - game.runningSince);
+          game.runningSince = null;
+        }
+      }
+
+      function resumeTimer() {
+        if (!game || game.finished) return;
+        if (overlayEl.hidden && !document.hidden && game.runningSince === null) {
+          game.runningSince = Date.now();
+        }
+      }
+
+      function saveDraft() {
+        if (!game || game.finished) return;
+        var ms = currentElapsedMs();
+        store.drafts[String(game.level.lv)] = {
+          grid: game.grid.slice(),
+          elapsed: Math.max(0, Math.round(ms / 1000)),
+        };
+        saveStore();
+      }
+
+      function pickInitialSelected() {
+        var i;
+        for (i = 0; i < game.grid.length; i++) {
+          if (!game.givenSet[i] && game.grid[i] === 0) return i;
+        }
+        for (i = 0; i < game.grid.length; i++) {
+          if (!game.givenSet[i]) return i;
+        }
+        return 0;
+      }
+
+      function startLevel(lv) {
+        if (game && !game.finished && game.level.lv !== lv) {
+          pauseTimer();
+          saveDraft();
+        }
+        pauseTimer();
+        if (winTimer) {
+          clearTimeout(winTimer);
+          winTimer = null;
+        }
+        var level = CORE.getLevel(lv);
+        var n = level.size;
+        game = {
+          level: level,
+          levelNum: lv,
+          grid: CORE.emptyGrid(level),
+          selected: 0,
+          history: [],
+          finished: false,
+          elapsedMs: 0,
+          runningSince: null,
+          givenSet: {},
+        };
+        for (var g = 0; g < level.givens.length; g++) {
+          game.givenSet[level.givens[g][0]] = true;
+        }
+        var draft = store.drafts[String(lv)];
+        if (draft) {
+          game.grid = draft.grid.slice();
+          game.elapsedMs = Math.max(0, Math.round(draft.elapsed * 1000));
+        }
+        ensureControls();
+        renderNumberPad(n);
+        renderBoard();
+        game.selected = pickInitialSelected();
+        hint = null;
+        if (btnHelp) btnHelp.setAttribute('aria-disabled', 'false');
+        var btnLevels = document.getElementById('btn-levels');
+        if (btnLevels) btnLevels.setAttribute('aria-disabled', 'false');
+        setFeedback('');
+        updateBoard();
+        updateHud();
+        updateControls();
+        resumeTimer();
+      }
+
+      function startLevelForLoad() {
+        for (var lv = 1; lv <= CORE.TOTAL_LEVELS; lv++) {
+          if (CORE.isUnlocked(store, lv) && !store.levels[String(lv)]) return lv;
+        }
+        return 1;
+      }
+
+      function getNextLevel() {
+        for (var lv = 1; lv <= CORE.TOTAL_LEVELS; lv++) {
+          if (CORE.isUnlocked(store, lv) && !store.levels[String(lv)]) return lv;
+        }
+        return null;
+      }
+
+      function pushHistory() {
+        if (!game) return;
+        game.history.push(game.grid.slice());
+        if (game.history.length > 50) game.history.shift();
+      }
+
+      function selectedIndex() {
+        if (!game) return -1;
+        var idx = game.selected;
+        if (typeof idx !== 'number' || idx < 0 || idx >= game.grid.length) return -1;
+        return idx;
+      }
+
+      function selectCell(r, c, focus) {
+        if (!game) return;
+        var n = game.level.size;
+        if (r < 0 || c < 0 || r >= n || c >= n) return;
+        game.selected = r * n + c;
+        updateBoard();
+        if (focus) {
+          var el = cellEls[game.selected];
+          if (el && typeof el.focus === 'function') el.focus({ preventScroll: true });
+        }
+      }
+
+      function duplicateMessage(level, grid) {
+        var n = level.size;
+        var r, c, v;
+        for (r = 0; r < n; r++) {
+          var seenRow = {};
+          for (c = 0; c < n; c++) {
+            v = grid[r * n + c];
+            if (!v) continue;
+            if (seenRow[v]) return 'Doppelte ' + v + ' in Zeile ' + (r + 1) + '.';
+            seenRow[v] = true;
+          }
+        }
+        for (c = 0; c < n; c++) {
+          var seenCol = {};
+          for (r = 0; r < n; r++) {
+            v = grid[r * n + c];
+            if (!v) continue;
+            if (seenCol[v]) return 'Doppelte ' + v + ' in Spalte ' + (c + 1) + '.';
+            seenCol[v] = true;
+          }
+        }
+        return null;
+      }
+
+      function afterChange() {
+        if (!game || game.finished) return;
+        var full = game.grid.every(function (v) { return v !== 0; });
+        if (full && CORE.isSolved(game.level, game.grid)) {
+          finishLevel();
+          return;
+        }
+        if (full) {
+          var fast = 'Fast! Schau dir die markierten Stellen nochmal an.';
+          setFeedback(fast, 'warn');
+          announce(fast);
+          return;
+        }
+        var dup = duplicateMessage(game.level, game.grid);
+        if (dup) {
+          setFeedback(dup, 'warn');
+          announce(dup);
+        } else {
+          setFeedback('');
+        }
+      }
+
+      function inputNumber(n) {
+        if (!game || game.finished) return;
+        if (!Number.isInteger(n) || n < 1 || n > game.level.size) return;
+        var idx = selectedIndex();
+        if (idx < 0) return;
+        if (game.givenSet[idx]) {
+          setFeedback('Diese Zahl ist vorgegeben.');
+          announce('Diese Zahl ist vorgegeben.');
+          return;
+        }
+        if (game.grid[idx] === n) {
+          hint = null;
+          updateBoard();
+          return;
+        }
+        pushHistory();
+        game.grid[idx] = n;
+        hint = null;
+        updateBoard();
+        updateControls();
+        saveDraft();
+        afterChange();
+      }
+
+      function eraseCell() {
+        if (!game || game.finished) return;
+        var idx = selectedIndex();
+        if (idx < 0) return;
+        if (game.givenSet[idx]) {
+          setFeedback('Diese Zahl ist vorgegeben.');
+          announce('Diese Zahl ist vorgegeben.');
+          return;
+        }
+        if (game.grid[idx] === 0) {
+          hint = null;
+          updateBoard();
+          return;
+        }
+        pushHistory();
+        game.grid[idx] = 0;
+        hint = null;
+        updateBoard();
+        updateControls();
+        saveDraft();
+        afterChange();
+      }
+
+      function resetAll() {
+        if (!game || game.finished || !hasUserNumbers()) return;
+        pushHistory();
+        game.grid = CORE.emptyGrid(game.level);
+        game.selected = pickInitialSelected();
+        hint = null;
+        updateBoard();
+        updateControls();
+        saveDraft();
+        setFeedback('Neu gestartet.');
+        announce('Neu gestartet.');
+      }
+
+      function undoMove() {
+        if (!game || game.finished || !game.history.length) return;
+        game.grid = game.history.pop();
+        hint = null;
+        updateBoard();
+        updateControls();
+        saveDraft();
+        setFeedback('');
+      }
+
+      function doHint() {
+        if (!game || game.finished) return;
+        var h = CORE.getHint(game.level, game.grid);
+        if (h.kind === 'solved') {
+          setFeedback('Alles stimmt schon!', 'ok');
+          announce('Alles stimmt schon!');
+          return;
+        }
+        if (h.kind === 'wrong') {
+          hint = { kind: 'wrong', index: h.index };
+          var msg = 'Schau dir diese Zelle nochmal an – hier stimmt eine Zahl noch nicht.';
+          setFeedback(msg, 'warn');
+          announce(msg);
+        } else {
+          hint = { kind: 'value', index: h.index, value: h.value };
+          var msg2 = 'Hier gehört eine ' + h.value + ' hin.';
+          setFeedback(msg2, 'ok');
+          announce(msg2);
+        }
+        updateBoard();
+      }
+
+      function handleBoardKey(e) {
+        if (!game || game.finished) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        var key = e.key;
+        var n = game.level.size;
+        if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown') {
+          var idx = selectedIndex();
+          if (idx < 0) idx = 0;
+          var r = Math.floor(idx / n), c = idx % n;
+          if (key === 'ArrowLeft') c = Math.max(0, c - 1);
+          else if (key === 'ArrowRight') c = Math.min(n - 1, c + 1);
+          else if (key === 'ArrowUp') r = Math.max(0, r - 1);
+          else if (key === 'ArrowDown') r = Math.min(n - 1, r + 1);
+          e.preventDefault();
+          selectCell(r, c, true);
+          return;
+        }
+        if (key === '0' || key === 'Backspace' || key === 'Delete') {
+          e.preventDefault();
+          eraseCell();
+          return;
+        }
+        if (/^[1-9]$/.test(key)) {
+          var val = Number(key);
+          if (val <= n) {
+            e.preventDefault();
+            inputNumber(val);
+          }
+        }
+      }
+
+      function spawnConfetti() {
+        if (prefersReducedMotion()) return;
+        var layer = document.createElement('div');
+        layer.className = 'confetti-layer';
+        layer.setAttribute('aria-hidden', 'true');
+        var colors = ['#ffcf24', '#ff9ab5', '#5cc8ff', '#b79aff', '#7fdc8f', '#ff9b8f'];
+        for (var i = 0; i < 22; i++) {
+          var bit = document.createElement('span');
+          bit.className = 'confetti-bit';
+          bit.style.left = (5 + Math.random() * 90) + '%';
+          bit.style.background = colors[i % colors.length];
+          bit.style.animationDelay = (Math.random() * 0.18) + 's';
+          bit.style.transform = 'rotate(' + Math.floor(Math.random() * 360) + 'deg)';
+          layer.appendChild(bit);
+        }
+        document.body.appendChild(layer);
+        setTimeout(function () {
+          if (layer.parentNode) layer.parentNode.removeChild(layer);
+        }, 1500);
+      }
+
+      function finishLevel() {
+        if (!game || game.finished) return;
+        game.finished = true;
+        pauseTimer();
+        var lv = game.level.lv;
+        var seconds = Math.max(0, Math.round(game.elapsedMs / 1000));
+        var prev = store.levels[String(lv)];
+        var prevBest = prev && typeof prev.bestTime === 'number' ? prev.bestTime : null;
+        var isNewBest = prevBest === null || seconds < prevBest;
+        var stars = CORE.starsForLevel(lv);
+        CORE.recordResult(store, lv, seconds);
+        saveStore();
+        hint = null;
+        updateBoard();
+        updateHud();
+        updateControls();
+        setFeedback('Super! Level ' + lv + ' geschafft!', 'ok');
+        announce('Super! Level ' + lv + ' geschafft!');
+        if (btnHelp) btnHelp.setAttribute('aria-disabled', 'true');
+        var btnLevels = document.getElementById('btn-levels');
+        if (btnLevels) btnLevels.setAttribute('aria-disabled', 'true');
+        if (!prefersReducedMotion()) spawnConfetti();
+        var delay = prefersReducedMotion() ? 0 : 450;
+        winTimer = setTimeout(function () {
+          winTimer = null;
+          if (!game || game.levelNum !== lv || !game.finished) return;
+          if (!overlayEl.hidden) return;
+          showWinOverlay(stars, seconds, isNewBest, lv);
+        }, delay);
+      }
+
+      function showWinOverlay(stars, seconds, isNewBest, lv) {
+        var starText = '';
+        for (var i = 0; i < stars; i++) starText += '★';
+        var body = '<p class="win-stars" aria-label="' + stars + ' ' + (stars === 1 ? 'Stern' : 'Sterne') + '">' + starText + '</p>' +
+          '<p>Zeit: ' + formatTime(seconds) + '</p>' +
+          (isNewBest ? '<p><strong>Neue Bestzeit!</strong></p>' : '');
+        setOverlay({
+          title: 'GESCHAFFT!',
+          body: body,
+          closable: false,
+          actions: [
+            {
+              label: 'Weiter',
+              primary: true,
+              id: 'btn-win-next',
+              onClick: function () {
+                closeOverlay(false);
+                var next = getNextLevel();
+                startLevel(next || 1);
+              },
+            },
+            {
+              label: 'Nochmal',
+              id: 'btn-win-again',
+              onClick: function () {
+                delete store.drafts[String(lv)];
+                saveStore();
+                closeOverlay(false);
+                startLevel(lv);
+              },
+            },
+          ],
+        });
+      }
+
+      document.addEventListener('visibilitychange', function () {
+        if (!game) return;
+        if (document.hidden) {
+          pauseTimer();
+          saveDraft();
+        } else if (overlayEl.hidden && !game.finished) {
+          resumeTimer();
+        }
+      });
+      window.addEventListener('pagehide', function () {
+        pauseTimer();
+        saveDraft();
+      });
+
       var version = (window.SKYSCRAPER_VERSION && window.SKYSCRAPER_VERSION.v) || '1.0.0';
       var versionEl = document.getElementById('app-version');
       if (versionEl) versionEl.textContent = 'v' + version;
       applyTheme(store.theme);
       maybeShowIntro();
+      startLevel(startLevelForLoad());
     })();
   </script>
 </body>
