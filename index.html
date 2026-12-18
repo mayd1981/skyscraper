@@ -10,6 +10,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Skyscraper">
+  <meta property="og:title" content="Skyscraper – Hochhäuser">
+  <meta property="og:description" content="Skyscraper – ein kindgerechtes Hochhäuser-Logikrätsel mit 60 eindeutigen Rätseln.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mayd1981.github.io/skyscraper/">
+  <meta property="og:image" content="https://mayd1981.github.io/skyscraper/icons/icon-512.png">
+  <meta name="twitter:card" content="summary">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -42,7 +48,7 @@
   --num-3-ink: #ffffff;
   --num-4-bg: #8a3b0f;
   --num-4-ink: #ffffff;
-  --num-5-bg: #6b21a8;
+  --num-5-bg: #9d174d;
   --num-5-ink: #ffffff;
   --num-6-bg: #0f6b63;
   --num-6-ink: #ffffff;
@@ -77,7 +83,7 @@
   --num-3-ink: #1b1626;
   --num-4-bg: #ffc48a;
   --num-4-ink: #1b1626;
-  --num-5-bg: #d6b3ff;
+  --num-5-bg: #ff8fc7;
   --num-5-ink: #1b1626;
   --num-6-bg: #8fe0d8;
   --num-6-ink: #1b1626;
@@ -101,6 +107,19 @@ button:focus-visible,
   outline-offset: 2px;
 }
 [hidden] { display: none !important; }
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -64px;
+  z-index: 200;
+  background: var(--accent);
+  color: var(--accent-ink);
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-weight: 800;
+  text-decoration: underline;
+}
+.skip-link:focus { top: 8px; }
 .sr-only {
   position: absolute !important;
   width: 1px;
@@ -128,16 +147,20 @@ button:focus-visible,
 .brand-text { min-width: 0; }
 .brand h1 {
   margin: 0;
-  font-size: clamp(1.25rem, 5vw, 1.8rem);
+  font-size: clamp(1.2rem, 5.8vw, 2.15rem);
   line-height: 1.05;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 .brand .subtitle {
+  display: block;
   margin: 1px 0 0;
   font-size: 0.78rem;
+  font-weight: 600;
   color: var(--muted);
   line-height: 1.2;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
 }
 .top-actions { display: flex; gap: 6px; flex: 0 0 auto; align-items: center; }
 .round-btn {
@@ -218,7 +241,7 @@ main { display: flex; flex-direction: column; gap: 10px; }
   background: var(--clue-bg);
   color: var(--clue-ink);
   border-radius: 8px;
-  margin: 1px 2px;
+  margin: 1px;
   min-width: 0;
   min-height: 0;
   font-weight: 800;
@@ -233,7 +256,7 @@ main { display: flex; flex-direction: column; gap: 10px; }
 }
 .clue[data-dir="left"], .clue[data-dir="right"] {
   flex-direction: column;
-  margin: 2px 1px;
+  margin: 1px;
 }
 .clue-num { font-size: 1.15em; font-weight: 900; line-height: 1; }
 .clue-mark {
@@ -377,6 +400,16 @@ main { display: flex; flex-direction: column; gap: 10px; }
   border-color: transparent;
 }
 .btn.noop { opacity: 0.7; }
+.btn, .round-btn, .num-btn, .level-btn, .ov-tab {
+  transition: transform 0.12s ease, background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+.btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.06); }
+.round-btn:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.num-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+.num-erase:hover { border-color: var(--accent); }
+.level-btn:not(.lock):hover { transform: translateY(-1px); border-color: var(--accent); }
+.ov-tab:hover { border-color: var(--accent); }
 .feedback {
   min-height: 1.6em;
   margin: 0;
@@ -560,7 +593,7 @@ footer.footer {
 @media (max-width: 360px) {
   #app { padding: 8px 6px 16px; gap: 8px; }
   .brand-icon { width: 32px; height: 32px; }
-  .brand h1 { font-size: clamp(1.1rem, 5vw, 1.5rem); }
+  .brand h1 { font-size: clamp(1.2rem, 5.8vw, 1.5rem); }
   .brand .subtitle { font-size: 0.7rem; }
   .overlay { padding: 8px; }
   .overlay-card { padding: 14px; border-radius: 18px; }
@@ -578,19 +611,19 @@ footer.footer {
 </head>
 <body>
   <div id="app">
+    <a class="skip-link" href="#board">Zum Spielbrett springen</a>
     <header class="topbar">
       <div class="brand-row">
         <div class="brand">
           <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true">
             <rect x="4" y="34" width="14" height="24" rx="3" fill="#ff9ab5" stroke="#1b1626" stroke-width="2.5"/>
             <rect x="22" y="22" width="17" height="36" rx="3" fill="#5cc8ff" stroke="#1b1626" stroke-width="2.5"/>
-            <rect x="43" y="30" width="15" height="28" rx="3" fill="#b79aff" stroke="#1b1626" stroke-width="2.5"/>
+            <rect x="43" y="30" width="15" height="28" rx="3" fill="#7fdc8f" stroke="#1b1626" stroke-width="2.5"/>
             <circle cx="49" cy="14" r="7" fill="#ffcf24" stroke="#1b1626" stroke-width="2.5"/>
             <rect x="12" y="58" width="42" height="4" rx="2" fill="#1b1626"/>
           </svg>
           <div class="brand-text">
-            <h1>Skyscraper</h1>
-            <p class="subtitle">Hochhäuser-Rätsel</p>
+            <h1><span class="brand-name">Skyscraper</span><span class="subtitle">Hochhäuser-Rätsel</span></h1>
           </div>
         </div>
         <div class="top-actions">
@@ -606,7 +639,7 @@ footer.footer {
     </header>
     <main>
       <section class="board-wrap" id="board-wrap" aria-label="Spielfeld">
-        <div id="board" class="board" role="grid" aria-label="Skyscraper-Rätsel"></div>
+        <div id="board" class="board" role="grid" tabindex="-1" aria-label="Skyscraper-Rätsel"></div>
         <p class="placeholder" id="board-placeholder">Gleich geht's los …</p>
       </section>
       <section class="play-area" aria-label="Bedienung">
@@ -615,7 +648,7 @@ footer.footer {
         <p id="feedback" class="feedback"></p>
       </section>
     </main>
-    <footer class="footer"><span>Skyscraper · <span id="app-version">v1.0.3</span></span></footer>
+    <footer class="footer"><span>Skyscraper · <span id="app-version">v1.0.4</span></span></footer>
   </div>
   <div id="overlay" class="overlay" hidden>
     <div id="overlay-card" class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="ov-title" tabindex="-1">
@@ -1305,7 +1338,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
             { bg: '#1c6b2a', ink: '#ffffff' },
             { bg: '#1e46a8', ink: '#ffffff' },
             { bg: '#8a3b0f', ink: '#ffffff' },
-            { bg: '#6b21a8', ink: '#ffffff' },
+            { bg: '#9d174d', ink: '#ffffff' },
             { bg: '#0f6b63', ink: '#ffffff' },
           ],
         },
@@ -1333,7 +1366,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
             { bg: '#8fe3a2', ink: '#1b1626' },
             { bg: '#9fbcff', ink: '#1b1626' },
             { bg: '#ffc48a', ink: '#1b1626' },
-            { bg: '#d6b3ff', ink: '#1b1626' },
+            { bg: '#ff8fc7', ink: '#1b1626' },
             { bg: '#8fe0d8', ink: '#1b1626' },
           ],
         },
@@ -2450,7 +2483,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
         saveDraft();
       });
 
-      var version = (window.SKYSCRAPER_VERSION && window.SKYSCRAPER_VERSION.v) || '1.0.3';
+      var version = (window.SKYSCRAPER_VERSION && window.SKYSCRAPER_VERSION.v) || '1.0.4';
       var versionEl = document.getElementById('app-version');
       if (versionEl) versionEl.textContent = 'v' + version;
       applyTheme(store.theme);
