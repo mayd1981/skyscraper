@@ -14,21 +14,510 @@
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <style>
-    :root { color-scheme: light dark; }
-    body { margin: 0; font-family: system-ui, sans-serif; background: #fff2cf; color: #1b1626; }
+:root {
+  color-scheme: light;
+  --bg: #fff2cf;
+  --panel: #fffaf0;
+  --text: #1b1626;
+  --muted: #5b4f65;
+  --line: #8b7a5e;
+  --accent: #b83d14;
+  --accent-ink: #ffffff;
+  --focus: #2b4fb8;
+  --board-bg: #f3e2b8;
+  --cell-bg: #fffdf7;
+  --given-bg: #3b5f9e;
+  --given-ink: #ffffff;
+  --clue-bg: #2f4b7c;
+  --clue-ink: #ffffff;
+  --ok: #1f7a3d;
+  --ok-ink: #ffffff;
+  --bad: #b3261e;
+  --bad-ink: #ffffff;
+  --num-1-bg: #b3261e;
+  --num-1-ink: #ffffff;
+  --num-2-bg: #1c6b2a;
+  --num-2-ink: #ffffff;
+  --num-3-bg: #1e46a8;
+  --num-3-ink: #ffffff;
+  --num-4-bg: #8a3b0f;
+  --num-4-ink: #ffffff;
+  --num-5-bg: #6b21a8;
+  --num-5-ink: #ffffff;
+  --num-6-bg: #0f6b63;
+  --num-6-ink: #ffffff;
+  --clue-w: clamp(20px, 5.5vw, 30px);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #151126;
+  --panel: #231c3b;
+  --text: #fbf5ff;
+  --muted: #c9bde0;
+  --line: #8c7fb0;
+  --accent: #ffcf24;
+  --accent-ink: #1b1626;
+  --focus: #7dd3fc;
+  --board-bg: #100d1e;
+  --cell-bg: #2a2146;
+  --given-bg: #7fa3e8;
+  --given-ink: #151126;
+  --clue-bg: #6b5ab0;
+  --clue-ink: #ffffff;
+  --ok: #1f7a3d;
+  --ok-ink: #ffffff;
+  --bad: #b3261e;
+  --bad-ink: #ffffff;
+  --num-1-bg: #ff9b8f;
+  --num-1-ink: #1b1626;
+  --num-2-bg: #8fe3a2;
+  --num-2-ink: #1b1626;
+  --num-3-bg: #9fbcff;
+  --num-3-ink: #1b1626;
+  --num-4-bg: #ffc48a;
+  --num-4-ink: #1b1626;
+  --num-5-bg: #d6b3ff;
+  --num-5-ink: #1b1626;
+  --num-6-bg: #8fe0d8;
+  --num-6-ink: #1b1626;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+}
+button { font: inherit; }
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+[hidden] { display: none !important; }
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+#app {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 10px 12px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.topbar { display: flex; flex-direction: column; gap: 8px; }
+.brand-row { display: flex; align-items: center; gap: 8px; }
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
+.brand-icon { width: 36px; height: 36px; flex: 0 0 auto; display: block; }
+.brand-text { min-width: 0; }
+.brand h1 {
+  margin: 0;
+  font-size: clamp(1.25rem, 5vw, 1.8rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.brand .subtitle {
+  margin: 1px 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.2;
+}
+.top-actions { display: flex; gap: 6px; flex: 0 0 auto; align-items: center; }
+.round-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 50%;
+  border: 2.5px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--line);
+  padding: 0;
+}
+.round-btn:active { transform: translateY(1px); }
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.level-label {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+.total-stars { color: var(--text); }
+
+main { display: flex; flex-direction: column; gap: 10px; }
+.board-wrap {
+  width: 100%;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.placeholder {
+  color: var(--muted);
+  font-weight: 600;
+  text-align: center;
+  padding: 24px 8px;
+  margin: 0;
+}
+.board {
+  display: grid;
+  grid-template-columns: var(--clue-w) repeat(var(--size, 4), minmax(0, 1fr)) var(--clue-w);
+  grid-template-rows: var(--clue-w) repeat(var(--size, 4), minmax(0, 1fr)) var(--clue-w);
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 1 / 1;
+  background: var(--board-bg);
+  border-radius: 16px;
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.board[data-size="4"] { max-width: 360px; }
+.board[data-size="5"] { max-width: 400px; }
+.board[data-size="6"] { max-width: 420px; }
+.clue {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  background: var(--clue-bg);
+  color: var(--clue-ink);
+  border-radius: 8px;
+  margin: 2px;
+  font-weight: 800;
+  line-height: 1;
+  font-size: clamp(0.7rem, 2.7vw, 0.95rem);
+  overflow: hidden;
+}
+.clue .eye { font-size: 0.62em; line-height: 1; }
+.clue.ok { background: var(--ok); color: var(--ok-ink); }
+.clue.bad { background: var(--bad); color: var(--bad-ink); }
+.clue-corner { background: transparent; }
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--line);
+  background: var(--cell-bg);
+  color: var(--text);
+  font-weight: 900;
+  font-size: clamp(1.15rem, 5.6vw, 2rem);
+  line-height: 1;
+  cursor: pointer;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+.cell.num-1 { background: var(--num-1-bg); color: var(--num-1-ink); }
+.cell.num-2 { background: var(--num-2-bg); color: var(--num-2-ink); }
+.cell.num-3 { background: var(--num-3-bg); color: var(--num-3-ink); }
+.cell.num-4 { background: var(--num-4-bg); color: var(--num-4-ink); }
+.cell.num-5 { background: var(--num-5-bg); color: var(--num-5-ink); }
+.cell.num-6 { background: var(--num-6-bg); color: var(--num-6-ink); }
+.cell.given { background: var(--given-bg); color: var(--given-ink); }
+.cell.given::after {
+  content: "•";
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 0.45em;
+  line-height: 1;
+}
+.cell.selected { outline: 3px solid var(--focus); outline-offset: -3px; z-index: 2; }
+.cell.conflict { box-shadow: inset 0 0 0 3px var(--bad); }
+.cell .conflict-mark {
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  background: var(--bad);
+  color: var(--bad-ink);
+  border-radius: 999px;
+  min-width: 1em;
+  height: 1em;
+  display: grid;
+  place-items: center;
+  font-size: clamp(0.55rem, 2.2vw, 0.72rem);
+  font-weight: 900;
+  line-height: 1;
+  padding: 0 2px;
+}
+.cell.hint-cell { box-shadow: inset 0 0 0 3px var(--focus); }
+.cell.pulse { animation: pulse 0.7s ease-in-out 2; }
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(0.96); }
+}
+
+.number-pad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+.number-pad[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.num-btn {
+  min-height: 52px;
+  min-width: 44px;
+  border-radius: 16px;
+  border: 2.5px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 900;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px;
+}
+.num-btn[data-num="1"] { background: var(--num-1-bg); color: var(--num-1-ink); border-color: transparent; }
+.num-btn[data-num="2"] { background: var(--num-2-bg); color: var(--num-2-ink); border-color: transparent; }
+.num-btn[data-num="3"] { background: var(--num-3-bg); color: var(--num-3-ink); border-color: transparent; }
+.num-btn[data-num="4"] { background: var(--num-4-bg); color: var(--num-4-ink); border-color: transparent; }
+.num-btn[data-num="5"] { background: var(--num-5-bg); color: var(--num-5-ink); border-color: transparent; }
+.num-btn[data-num="6"] { background: var(--num-6-bg); color: var(--num-6-ink); border-color: transparent; }
+.num-btn.hint-target { outline: 3px solid var(--focus); outline-offset: 2px; }
+.num-erase {
+  background: var(--panel);
+  color: var(--text);
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.2rem, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+.btn {
+  min-height: 48px;
+  border-radius: 16px;
+  border: 2.5px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 800;
+  font-size: 1rem;
+  line-height: 1.15;
+  padding: 8px 12px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--line);
+  overflow-wrap: anywhere;
+}
+.btn:active { transform: translateY(1px); }
+.btn.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+.btn.noop { opacity: 0.7; }
+.feedback {
+  min-height: 1.6em;
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+  color: var(--text);
+  padding: 0 4px;
+  overflow-wrap: anywhere;
+}
+.feedback[data-kind="warn"] { color: var(--bad); }
+.feedback[data-kind="ok"] { color: var(--ok); }
+
+footer.footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.78rem;
+  padding-top: 2px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(20, 15, 35, 0.62);
+}
+.overlay-card {
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  background: var(--panel);
+  color: var(--text);
+  border: 3px solid var(--line);
+  border-radius: 24px;
+  padding: 18px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  outline: none;
+}
+.ov-title {
+  margin: 0 0 10px;
+  font-size: clamp(1.25rem, 5vw, 1.6rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.ov-body { overflow-wrap: anywhere; }
+.ov-body p { margin: 0 0 10px; }
+.ov-body h3 { margin: 12px 0 4px; font-size: 1.05rem; }
+.ov-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.ov-actions .btn { flex: 1 1 7rem; }
+
+.example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0 6px;
+}
+.example-clue {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: var(--clue-bg);
+  color: var(--clue-ink);
+  border-radius: 12px;
+  padding: 6px 8px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  min-width: 3.2rem;
+  text-align: center;
+  line-height: 1.15;
+}
+.example-clue .eye { font-size: 1rem; line-height: 1; }
+.example-row { display: flex; gap: 4px; align-items: flex-end; }
+.ex-b {
+  width: clamp(30px, 11vw, 44px);
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 2px solid var(--line);
+  font-weight: 900;
+  font-size: clamp(0.95rem, 4vw, 1.15rem);
+  line-height: 1;
+  padding: 4px 0;
+}
+.ex-b[data-h="1"] { min-height: 28px; background: var(--num-1-bg); color: var(--num-1-ink); }
+.ex-b[data-h="2"] { min-height: 44px; background: var(--num-2-bg); color: var(--num-2-ink); }
+.ex-b[data-h="3"] { min-height: 60px; background: var(--num-3-bg); color: var(--num-3-ink); }
+.ex-b[data-h="4"] { min-height: 76px; background: var(--num-4-bg); color: var(--num-4-ink); }
+.example-caption { font-size: 0.9rem; color: var(--muted); text-align: center; }
+
+@media (max-width: 360px) {
+  #app { padding: 8px 6px 16px; gap: 8px; }
+  .brand-icon { width: 32px; height: 32px; }
+  .brand h1 { font-size: clamp(1.1rem, 5vw, 1.5rem); }
+  .brand .subtitle { font-size: 0.7rem; }
+  .overlay { padding: 8px; }
+  .overlay-card { padding: 14px; border-radius: 18px; }
+  .btn { padding: 8px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.00001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.00001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
   </style>
 </head>
 <body>
   <div id="app">
+    <header class="topbar">
+      <div class="brand-row">
+        <div class="brand">
+          <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="4" y="34" width="14" height="24" rx="3" fill="#ff9ab5" stroke="#1b1626" stroke-width="2.5"/>
+            <rect x="22" y="22" width="17" height="36" rx="3" fill="#5cc8ff" stroke="#1b1626" stroke-width="2.5"/>
+            <rect x="43" y="30" width="15" height="28" rx="3" fill="#b79aff" stroke="#1b1626" stroke-width="2.5"/>
+            <circle cx="49" cy="14" r="7" fill="#ffcf24" stroke="#1b1626" stroke-width="2.5"/>
+            <rect x="12" y="58" width="42" height="4" rx="2" fill="#1b1626"/>
+          </svg>
+          <div class="brand-text">
+            <h1>Skyscraper</h1>
+            <p class="subtitle">Hochhäuser-Rätsel</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button id="btn-theme" class="round-btn" type="button" aria-label="Farbschema wechseln" title="Farbschema wechseln"><span id="theme-icon" aria-hidden="true">◐</span></button>
+          <button id="btn-help" class="round-btn" type="button" aria-label="Hilfe" title="Hilfe"><span aria-hidden="true">?</span></button>
+        </div>
+      </div>
+      <div class="hud">
+        <span id="level-label" class="level-label">Level 1 · 4×4</span>
+        <span id="total-stars" class="total-stars" aria-label="Sterne gesamt">0 ★</span>
+      </div>
+    </header>
     <main>
-      <h1>Skyscraper</h1>
-      <p id="app-version">v1.0.0</p>
+      <section class="board-wrap" id="board-wrap" aria-label="Spielfeld">
+        <div id="board" class="board" role="grid" aria-label="Skyscraper-Rätsel"></div>
+        <p class="placeholder" id="board-placeholder">Gleich geht's los …</p>
+      </section>
+      <section class="play-area" aria-label="Bedienung">
+        <div id="number-pad" class="number-pad" role="group" aria-label="Zahlen"></div>
+        <div id="controls" class="controls"></div>
+        <p id="feedback" class="feedback"></p>
+      </section>
     </main>
-    <footer>
-      <span>Skyscraper · <span class="footer-version"></span></span>
-    </footer>
+    <footer class="footer"><span>Skyscraper · <span id="app-version">v1.0.0</span></span></footer>
   </div>
-  <div id="overlay" hidden></div>
+  <div id="overlay" class="overlay" hidden>
+    <div id="overlay-card" class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="ov-title" tabindex="-1">
+      <h2 id="ov-title" class="ov-title"></h2>
+      <div id="ov-body" class="ov-body"></div>
+      <div id="ov-actions" class="ov-actions"></div>
+    </div>
+  </div>
+  <div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   <script src="version.js"></script>
   <script>
     (function () {
@@ -684,14 +1173,312 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
         };
       })();
 
+      var THEMES = {
+        light: {
+          bg: '#fff2cf',
+          panel: '#fffaf0',
+          text: '#1b1626',
+          muted: '#5b4f65',
+          line: '#8b7a5e',
+          accent: '#b83d14',
+          accentInk: '#ffffff',
+          focus: '#2b4fb8',
+          boardBg: '#f3e2b8',
+          cellBg: '#fffdf7',
+          givenBg: '#3b5f9e',
+          givenInk: '#ffffff',
+          clueBg: '#2f4b7c',
+          clueInk: '#ffffff',
+          ok: '#1f7a3d',
+          okInk: '#ffffff',
+          bad: '#b3261e',
+          badInk: '#ffffff',
+          numbers: [
+            { bg: '#b3261e', ink: '#ffffff' },
+            { bg: '#1c6b2a', ink: '#ffffff' },
+            { bg: '#1e46a8', ink: '#ffffff' },
+            { bg: '#8a3b0f', ink: '#ffffff' },
+            { bg: '#6b21a8', ink: '#ffffff' },
+            { bg: '#0f6b63', ink: '#ffffff' },
+          ],
+        },
+        dark: {
+          bg: '#151126',
+          panel: '#231c3b',
+          text: '#fbf5ff',
+          muted: '#c9bde0',
+          line: '#8c7fb0',
+          accent: '#ffcf24',
+          accentInk: '#1b1626',
+          focus: '#7dd3fc',
+          boardBg: '#100d1e',
+          cellBg: '#2a2146',
+          givenBg: '#7fa3e8',
+          givenInk: '#151126',
+          clueBg: '#6b5ab0',
+          clueInk: '#ffffff',
+          ok: '#1f7a3d',
+          okInk: '#ffffff',
+          bad: '#b3261e',
+          badInk: '#ffffff',
+          numbers: [
+            { bg: '#ff9b8f', ink: '#1b1626' },
+            { bg: '#8fe3a2', ink: '#1b1626' },
+            { bg: '#9fbcff', ink: '#1b1626' },
+            { bg: '#ffc48a', ink: '#1b1626' },
+            { bg: '#d6b3ff', ink: '#1b1626' },
+            { bg: '#8fe0d8', ink: '#1b1626' },
+          ],
+        },
+      };
+
       if (typeof module !== 'undefined' && module.exports) {
-        module.exports = { core: CORE };
+        module.exports = { core: CORE, themes: THEMES };
         return;
+      }
+      if (typeof document === 'undefined') return;
+
+      var STORAGE_KEY = 'skyscraper.v1';
+      var THEME_MODES = ['auto', 'light', 'dark'];
+      var appEl = document.getElementById('app');
+      var overlayEl = document.getElementById('overlay');
+      var ovCard = document.getElementById('overlay-card');
+      var ovTitle = document.getElementById('ov-title');
+      var ovBody = document.getElementById('ov-body');
+      var ovActions = document.getElementById('ov-actions');
+      var btnTheme = document.getElementById('btn-theme');
+      var btnHelp = document.getElementById('btn-help');
+      var themeIcon = document.getElementById('theme-icon');
+      var srLive = document.getElementById('sr-live');
+      var lastFocus = null;
+      var overlayEsc = true;
+      var store = loadStore();
+
+      function loadStore() {
+        try {
+          return CORE.sanitizeStore(localStorage.getItem(STORAGE_KEY));
+        } catch (e) {
+          return CORE.createStore();
+        }
+      }
+
+      function saveStore() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+        } catch (e) { /* Speicher nicht verfügbar: egal */ }
+      }
+
+      function announce(msg) {
+        if (!srLive) return;
+        srLive.textContent = '';
+        setTimeout(function () { srLive.textContent = msg; }, 20);
+      }
+
+      function resolvedTheme(mode) {
+        if (mode === 'light' || mode === 'dark') return mode;
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
+        return 'light';
+      }
+
+      function applyTheme(mode) {
+        var m = THEME_MODES.indexOf(mode) >= 0 ? mode : 'auto';
+        var resolved = resolvedTheme(m);
+        document.documentElement.setAttribute('data-theme', resolved);
+        document.documentElement.setAttribute('data-theme-mode', m);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', THEMES[resolved].bg);
+        if (themeIcon) themeIcon.textContent = m === 'auto' ? '◐' : (m === 'light' ? '☀' : '☾');
+        if (btnTheme) {
+          btnTheme.setAttribute('aria-label', 'Farbschema wechseln');
+          btnTheme.setAttribute('title', 'Farbschema: ' + (m === 'auto' ? 'Automatisch' : (m === 'light' ? 'Hell' : 'Dunkel')));
+        }
+      }
+
+      function cycleTheme() {
+        var idx = THEME_MODES.indexOf(store.theme);
+        if (idx < 0) idx = 0;
+        store.theme = THEME_MODES[(idx + 1) % THEME_MODES.length];
+        saveStore();
+        applyTheme(store.theme);
+      }
+
+      function overlayFocusables() {
+        if (!ovCard) return [];
+        return Array.prototype.slice.call(
+          ovCard.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+        ).filter(function (el) {
+          return el.offsetParent !== null;
+        });
+      }
+
+      function trapFocus(e) {
+        if (e.key !== 'Tab') return;
+        var f = overlayFocusables();
+        if (!f.length) {
+          e.preventDefault();
+          if (ovCard) ovCard.focus();
+          return;
+        }
+        var first = f[0];
+        var last = f[f.length - 1];
+        if (!ovCard.contains(document.activeElement)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+          return;
+        }
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+
+      function setOverlay(opts) {
+        opts = opts || {};
+        lastFocus = document.activeElement;
+        ovTitle.textContent = opts.title || '';
+        ovBody.innerHTML = opts.body || '';
+        ovActions.innerHTML = '';
+        var actions = opts.actions || [];
+        actions.forEach(function (act) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn' + (act.primary ? ' primary' : '') + (act.className ? ' ' + act.className : '');
+          if (act.id) b.id = act.id;
+          b.textContent = act.label;
+          b.addEventListener('click', function () {
+            if (typeof act.onClick === 'function') act.onClick();
+          });
+          ovActions.appendChild(b);
+        });
+        overlayEsc = opts.closable !== false;
+        overlayEl.hidden = false;
+        if (appEl) appEl.inert = true;
+        var target = null;
+        if (opts.initialFocus) target = document.querySelector(opts.initialFocus);
+        if (!target) {
+          var f = overlayFocusables();
+          target = f[0] || ovCard;
+        }
+        if (target && typeof target.focus === 'function') target.focus();
+      }
+
+      function closeOverlay(restoreFocus) {
+        if (overlayEl.hidden) return;
+        overlayEl.hidden = true;
+        if (appEl) appEl.inert = false;
+        ovTitle.textContent = '';
+        ovBody.innerHTML = '';
+        ovActions.innerHTML = '';
+        overlayEsc = true;
+        if (restoreFocus !== false && lastFocus && typeof lastFocus.focus === 'function') {
+          lastFocus.focus();
+        }
+        lastFocus = null;
+      }
+
+      function exampleHtml() {
+        return '<div class="example" role="group" aria-label="Beispiel: Vier Häuser mit den Höhen 1, 3, 2 und 4">' +
+          '<div class="example-clue"><span class="eye" aria-hidden="true">◉</span><span>Von links</span><strong>3 Augen</strong></div>' +
+          '<div class="example-row" aria-hidden="true">' +
+            '<span class="ex-b" data-h="1">1</span>' +
+            '<span class="ex-b" data-h="3">3</span>' +
+            '<span class="ex-b" data-h="2">2</span>' +
+            '<span class="ex-b" data-h="4">4</span>' +
+          '</div>' +
+          '<div class="example-clue"><span class="eye" aria-hidden="true">◉</span><span>Von rechts</span><strong>1 Auge</strong></div>' +
+        '</div>';
+      }
+
+      var INTRO_HTML =
+        '<p>In jede Zeile und jede Spalte kommt jede Zahl <strong>1 bis 4</strong> genau einmal.</p>' +
+        '<p>Die Augen am Rand zeigen, wie viele Häuser man von dort sieht. Ein höheres Haus verdeckt alle niedrigeren dahinter.</p>' +
+        exampleHtml() +
+        '<p class="example-caption">Von links: 3 Augen. Von rechts: 1 Auge.</p>' +
+        '<p>Tippe auf ein Feld und dann auf eine Zahl. Mit <strong>Tipp</strong> bekommst du Hilfe, mit <strong>Zurück</strong> machst du etwas rückgängig.</p>';
+
+      var HELP_HTML =
+        '<p>Jede Zeile und jede Spalte enthält jede Zahl genau einmal. Die Augen am Rand zeigen, wie viele Häuser man von dort sieht.</p>' +
+        exampleHtml() +
+        '<p class="example-caption">Von links: 3 Augen. Von rechts: 1 Auge – die 4 verdeckt alles dahinter.</p>' +
+        '<h3>So spielst du</h3>' +
+        '<p>Tippe auf ein Feld und danach auf eine Zahl in der Leiste darunter. Mit <strong>Löschen</strong> nimmst du eine eigene Zahl wieder weg. Vorgegebene Häuser mit dem Punkt kannst du nicht ändern.</p>' +
+        '<p><strong>Tipp</strong> zeigt dir eine Zelle und die passende Zahl. <strong>Zurück</strong> macht den letzten Schritt rückgängig, <strong>Neu</strong> löscht deine eigenen Zahlen. Alles ist jederzeit erlaubt und kostet keine Sterne.</p>' +
+        '<h3>Tastatur</h3>' +
+        '<p>Pfeiltasten bewegen die Auswahl, eine Ziffer trägt die Zahl ein, <strong>0</strong>, <strong>Backspace</strong> oder <strong>Entf</strong> löscht sie. <strong>Esc</strong> schließt dieses Fenster.</p>';
+
+      function openIntro() {
+        setOverlay({
+          title: 'So spielst du Skyscraper',
+          body: INTRO_HTML,
+          closable: false,
+          actions: [{
+            label: "Los geht's",
+            primary: true,
+            id: 'btn-intro-start',
+            onClick: function () {
+              store.introSeen = true;
+              saveStore();
+              closeOverlay(false);
+            },
+          }],
+        });
+      }
+
+      function maybeShowIntro() {
+        if (store.introSeen) return;
+        openIntro();
+      }
+
+      function openHelp() {
+        setOverlay({
+          title: "So geht's",
+          body: HELP_HTML,
+          closable: true,
+          actions: [{
+            label: 'Schließen',
+            primary: true,
+            id: 'btn-help-close',
+            onClick: function () { closeOverlay(); },
+          }],
+        });
+      }
+
+      function onDocumentKeyDown(e) {
+        if (!overlayEl.hidden) {
+          if (e.key === 'Escape' && overlayEsc) {
+            e.preventDefault();
+            closeOverlay();
+            return;
+          }
+          if (e.key === 'Tab') trapFocus(e);
+        }
+      }
+
+      if (btnTheme) btnTheme.addEventListener('click', cycleTheme);
+      if (btnHelp) btnHelp.addEventListener('click', openHelp);
+      if (overlayEl) {
+        overlayEl.addEventListener('click', function (e) {
+          if (e.target === overlayEl && overlayEsc) closeOverlay();
+        });
+      }
+      document.addEventListener('keydown', onDocumentKeyDown);
+      if (window.matchMedia) {
+        var mq = window.matchMedia('(prefers-color-scheme: dark)');
+        if (mq.addEventListener) {
+          mq.addEventListener('change', function () {
+            if (store.theme === 'auto') applyTheme('auto');
+          });
+        }
       }
 
       var version = (window.SKYSCRAPER_VERSION && window.SKYSCRAPER_VERSION.v) || '1.0.0';
-      var el = document.getElementById('app-version');
-      if (el) el.textContent = 'v' + version;
+      var versionEl = document.getElementById('app-version');
+      if (versionEl) versionEl.textContent = 'v' + version;
+      applyTheme(store.theme);
+      maybeShowIntro();
     })();
   </script>
 </body>
