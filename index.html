@@ -51,24 +51,24 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #151126;
-  --panel: #231c3b;
-  --text: #fbf5ff;
-  --muted: #c9bde0;
-  --line: #8c7fb0;
-  --accent: #ffcf24;
-  --accent-ink: #1b1626;
+  --bg: #0b1024;
+  --panel: #151b38;
+  --text: #e9edff;
+  --muted: #b1b8d7;
+  --line: #6f7db0;
+  --accent: #7dd3fc;
+  --accent-ink: #0b1024;
   --focus: #7dd3fc;
-  --board-bg: #100d1e;
-  --cell-bg: #2a2146;
+  --board-bg: #080c1c;
+  --cell-bg: #202e4d;
   --given-bg: #7fa3e8;
-  --given-ink: #151126;
-  --clue-bg: #6b5ab0;
+  --given-ink: #0b1024;
+  --clue-bg: #426699;
   --clue-ink: #ffffff;
-  --ok: #1f7a3d;
-  --ok-ink: #ffffff;
-  --bad: #b3261e;
-  --bad-ink: #ffffff;
+  --ok: #4ade80;
+  --ok-ink: #08170e;
+  --bad: #ff8080;
+  --bad-ink: #2a0a10;
   --num-1-bg: #ff9b8f;
   --num-1-ink: #1b1626;
   --num-2-bg: #8fe3a2;
@@ -615,7 +615,7 @@ footer.footer {
         <p id="feedback" class="feedback"></p>
       </section>
     </main>
-    <footer class="footer"><span>Skyscraper · <span id="app-version">v1.0.2</span></span></footer>
+    <footer class="footer"><span>Skyscraper · <span id="app-version">v1.0.3</span></span></footer>
   </div>
   <div id="overlay" class="overlay" hidden>
     <div id="overlay-card" class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="ov-title" tabindex="-1">
@@ -1310,24 +1310,24 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
           ],
         },
         dark: {
-          bg: '#151126',
-          panel: '#231c3b',
-          text: '#fbf5ff',
-          muted: '#c9bde0',
-          line: '#8c7fb0',
-          accent: '#ffcf24',
-          accentInk: '#1b1626',
+          bg: '#0b1024',
+          panel: '#151b38',
+          text: '#e9edff',
+          muted: '#b1b8d7',
+          line: '#6f7db0',
+          accent: '#7dd3fc',
+          accentInk: '#0b1024',
           focus: '#7dd3fc',
-          boardBg: '#100d1e',
-          cellBg: '#2a2146',
+          boardBg: '#080c1c',
+          cellBg: '#202e4d',
           givenBg: '#7fa3e8',
-          givenInk: '#151126',
-          clueBg: '#6b5ab0',
+          givenInk: '#0b1024',
+          clueBg: '#426699',
           clueInk: '#ffffff',
-          ok: '#1f7a3d',
-          okInk: '#ffffff',
-          bad: '#b3261e',
-          badInk: '#ffffff',
+          ok: '#4ade80',
+          okInk: '#08170e',
+          bad: '#ff8080',
+          badInk: '#2a0a10',
           numbers: [
             { bg: '#ff9b8f', ink: '#1b1626' },
             { bg: '#8fe3a2', ink: '#1b1626' },
@@ -1397,7 +1397,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
         if (themeIcon) themeIcon.textContent = m === 'auto' ? '◐' : (m === 'light' ? '☀' : '☾');
         if (btnTheme) {
           btnTheme.setAttribute('aria-label', 'Farbschema wechseln');
-          btnTheme.setAttribute('title', 'Farbschema: ' + (m === 'auto' ? 'Automatisch' : (m === 'light' ? 'Hell' : 'Dunkel')));
+          btnTheme.setAttribute('title', 'Farbschema: ' + (m === 'auto' ? 'Automatisch' : (m === 'light' ? 'Hell' : 'Mitternacht')));
         }
       }
 
@@ -2450,7 +2450,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
         saveDraft();
       });
 
-      var version = (window.SKYSCRAPER_VERSION && window.SKYSCRAPER_VERSION.v) || '1.0.2';
+      var version = (window.SKYSCRAPER_VERSION && window.SKYSCRAPER_VERSION.v) || '1.0.3';
       var versionEl = document.getElementById('app-version');
       if (versionEl) versionEl.textContent = 'v' + version;
       applyTheme(store.theme);
