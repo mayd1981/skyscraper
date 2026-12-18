@@ -192,10 +192,8 @@ main { display: flex; flex-direction: column; gap: 10px; }
 }
 .board {
   display: grid;
-  grid-template-rows: var(--clue-w) repeat(var(--size, 4), minmax(0, 1fr)) var(--clue-w);
   width: 100%;
   max-width: 420px;
-  aspect-ratio: 1 / 1;
   background: var(--board-bg);
   border-radius: 16px;
   overflow: hidden;
@@ -220,13 +218,24 @@ main { display: flex; flex-direction: column; gap: 10px; }
   background: var(--clue-bg);
   color: var(--clue-ink);
   border-radius: 8px;
-  margin: 2px;
+  margin: 1px 2px;
+  min-width: 0;
+  min-height: 0;
   font-weight: 800;
   line-height: 1;
-  font-size: clamp(0.7rem, 2.7vw, 0.95rem);
+  font-size: clamp(0.78rem, 3vw, 1rem);
   overflow: hidden;
 }
-.clue .eye { font-size: 0.62em; line-height: 1; }
+.clue[data-dir="top"], .clue[data-dir="bottom"] {
+  flex-direction: row;
+  gap: 2px;
+  min-height: calc(var(--clue-w) - 2px);
+}
+.clue[data-dir="left"], .clue[data-dir="right"] {
+  flex-direction: column;
+  margin: 2px 1px;
+}
+.clue .eye, .clue .clue-mark { font-size: 0.6em; line-height: 1; }
 .clue.ok { background: var(--ok); color: var(--ok-ink); }
 .clue.bad { background: var(--bad); color: var(--bad-ink); }
 .clue-corner { background: transparent; }
@@ -236,6 +245,8 @@ main { display: flex; flex-direction: column; gap: 10px; }
   justify-content: center;
   margin: 0;
   padding: 0;
+  width: 100%;
+  aspect-ratio: 1 / 1;
   min-width: 0;
   min-height: 0;
   border: 1px solid var(--line);
@@ -595,7 +606,7 @@ footer.footer {
         <p id="feedback" class="feedback"></p>
       </section>
     </main>
-    <footer class="footer"><span>Skyscraper · <span id="app-version">v1.0.0</span></span></footer>
+    <footer class="footer"><span>Skyscraper · <span id="app-version">v1.0.1</span></span></footer>
   </div>
   <div id="overlay" class="overlay" hidden>
     <div id="overlay-card" class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="ov-title" tabindex="-1">
@@ -1556,12 +1567,12 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
 
       if (btnTheme) btnTheme.addEventListener('click', cycleTheme);
       if (btnHelp) btnHelp.addEventListener('click', function () {
-        if (game && game.finished && overlayEl.hidden) return;
+        if (game && game.finished && winTimer) return;
         openHelp();
       });
       var btnLevelsHeader = document.getElementById('btn-levels');
       if (btnLevelsHeader) btnLevelsHeader.addEventListener('click', function () {
-        if (game && game.finished && overlayEl.hidden) return;
+        if (game && game.finished && winTimer) return;
         openLevelSelect();
       });
       if (overlayEl) {
@@ -1839,7 +1850,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
         btnReset.setAttribute('aria-disabled', canReset ? 'false' : 'true');
         btnHint.classList.toggle('noop', !!game.finished);
         btnHint.setAttribute('aria-disabled', game.finished ? 'true' : 'false');
-        var finishPending = !!game.finished && overlayEl.hidden;
+        var finishPending = !!game.finished && !!winTimer;
         if (btnHelp) btnHelp.setAttribute('aria-disabled', finishPending ? 'true' : 'false');
         var btnLevels = document.getElementById('btn-levels');
         if (btnLevels) btnLevels.setAttribute('aria-disabled', finishPending ? 'true' : 'false');
@@ -2196,6 +2207,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
         winTimer = setTimeout(function () {
           winTimer = null;
           if (!game || game.levelNum !== lv || !game.finished) return;
+          updateControls();
           if (!overlayEl.hidden) return;
           if (lv === CORE.TOTAL_LEVELS) showFinalOverlay(CORE.totalStars(store));
           else showWinOverlay(stars, seconds, isNewBest, lv);
@@ -2421,7 +2433,7 @@ var GENERATOR_LEVELS = [{"lv":1,"size":4,"clues":{"top":[2,1,3,2],"right":[3,1,2
         saveDraft();
       });
 
-      var version = (window.SKYSCRAPER_VERSION && window.SKYSCRAPER_VERSION.v) || '1.0.0';
+      var version = (window.SKYSCRAPER_VERSION && window.SKYSCRAPER_VERSION.v) || '1.0.1';
       var versionEl = document.getElementById('app-version');
       if (versionEl) versionEl.textContent = 'v' + version;
       applyTheme(store.theme);
