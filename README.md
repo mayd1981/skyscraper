@@ -34,7 +34,8 @@ Beispiel: Eine Reihe mit den Höhen **1, 3, 2, 4** zeigt von links **3** Häuser
 ## Steuerung
 
 - **Finger/Maus:** Feld antippen, dann eine Zahl in der Leiste darunter
-  antippen. **Löschen** (⌫) entfernt eine eigene Zahl.
+  antippen – die Zahlen 1…n stehen dabei immer in **einer Reihe**, darunter
+  **Löschen** (⌫) für eigene Zahlen.
 - **Tastatur:** Pfeiltasten bewegen die Auswahl, Ziffern tragen die Zahl ein,
   `0`, `Backspace` oder `Entf` löschen, `Esc` schließt Hilfe/Levelauswahl.
 - **Konflikte:** Doppelte Zahlen in Zeile/Spalte werden mit Rahmen und ⚠
